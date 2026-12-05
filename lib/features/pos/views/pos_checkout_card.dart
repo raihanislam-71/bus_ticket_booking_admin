@@ -29,7 +29,6 @@ class PosCheckoutCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final sortedSeats = controller.selectedSeats.toList()..sort();
     final total = bus.fare * sortedSeats.length;
-
     return Column(
       children: [
         Container(
@@ -53,8 +52,8 @@ class PosCheckoutCard extends StatelessWidget {
               const SizedBox(height: 16),
               LayoutBuilder(
                 builder: (context, constraints) {
-                  final nameField = _field('Passenger Name', nameCtrl, 'Karim Uddin');
-                  final phoneField = _field('Phone Number', phoneCtrl, '01712345678', phone: true);
+                  final nameField = _field('Passenger Name', nameCtrl);
+                  final phoneField = _field('Phone Number', phoneCtrl, phone: true);
                   if (constraints.maxWidth < 460) {
                     return Column(
                       children: [nameField, const SizedBox(height: 12), phoneField],
@@ -70,24 +69,33 @@ class PosCheckoutCard extends StatelessWidget {
                 },
               ),
               const SizedBox(height: 14),
-              const Text(
-                'Counter Payment Method',
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.muted),
-              ),
-              const SizedBox(height: 6),
-              DropdownButtonFormField<String>(
-                initialValue: controller.paymentMethod,
-                isExpanded: true,
-                items: ['Cash (Counter)', 'bKash', 'Nagad', 'Card Payment']
-                    .map((v) => DropdownMenuItem(value: v, child: Text(v)))
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) {
-                    controller.paymentMethod = v;
-                    controller.update();
-                  }
-                },
-                decoration: _deco(),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: AppColors.outlineVariant),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Payment Method',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.text),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: AppColors.outlineVariant),
+                      ),
+                      child: const Text(
+                        'Cash (Counter)',
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.text),
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 16),
               Container(
@@ -151,7 +159,7 @@ class PosCheckoutCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
-                  child: const Text('Issue Counter Ticket', style: TextStyle(fontWeight: FontWeight.w500)),
+                  child: const Text('Book & Issue Ticket', style: TextStyle(fontWeight: FontWeight.w500)),
                 ),
               ),
             ],
@@ -165,7 +173,7 @@ class PosCheckoutCard extends StatelessWidget {
     );
   }
 
-  Widget _field(String label, TextEditingController ctrl, String hint, {bool phone = false}) => Column(
+  Widget _field(String label, TextEditingController ctrl, {bool phone = false}) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.muted)),
@@ -174,14 +182,12 @@ class PosCheckoutCard extends StatelessWidget {
         controller: ctrl,
         keyboardType: phone ? TextInputType.phone : null,
         style: const TextStyle(fontSize: 14, color: AppColors.text),
-        decoration: _deco(hint: hint),
+        decoration: _deco(),
       ),
     ],
   );
 
-  InputDecoration _deco({String? hint}) => InputDecoration(
-    hintText: hint,
-    hintStyle: const TextStyle(color: AppColors.outline),
+  InputDecoration _deco() => InputDecoration(
     filled: true,
     fillColor: AppColors.surface,
     isDense: true,

@@ -4,36 +4,6 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import 'pos_ticket_actions.dart';
 
-class PosLegendDot extends StatelessWidget {
-  const PosLegendDot({
-    super.key,
-    required this.color,
-    required this.label,
-    required this.textColor,
-  });
-
-  final Color color;
-  final String label;
-  final Color textColor;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Container(
-        width: 12,
-        height: 12,
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(3),
-        ),
-      ),
-      const SizedBox(width: 6),
-      Text(label, style: TextStyle(fontSize: 12, color: textColor)),
-    ],
-  );
-}
-
 class PosReceiptCard extends StatelessWidget {
   const PosReceiptCard({super.key, required this.receipt});
 
@@ -58,7 +28,7 @@ class PosReceiptCard extends StatelessWidget {
             spacing: 8,
             children: [
               const Text(
-                'Counter Ticket Issued',
+                'Ticket Booked & Paid',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w600,

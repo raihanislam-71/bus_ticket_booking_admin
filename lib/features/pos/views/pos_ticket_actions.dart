@@ -27,7 +27,7 @@ PosReceipt? issueCounterTicket(
   }
   final total = fare * controller.selectedSeats.length;
   final passenger = name.text.trim();
-  final method = controller.paymentMethod;
+  const method = 'Cash (Counter)';
   controller.addBooking(passenger, phone.text.trim(), method);
   final latest = controller.bookings.first;
   name.clear();
