@@ -5,16 +5,19 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../admin/models/bus_model.dart';
+import 'fleet_seat_map_details.dart';
 
 class FleetSeatMap extends StatelessWidget {
   const FleetSeatMap({
     super.key,
     required this.bus,
-    required this.onToggleSeat,
+    required this.selectedSeats,
+    required this.onSelectSeat,
   });
 
   final BusModel bus;
-  final ValueChanged<int> onToggleSeat;
+  final Set<int> selectedSeats;
+  final ValueChanged<int> onSelectSeat;
 
   @override
   Widget build(BuildContext context) {
@@ -69,14 +72,9 @@ class FleetSeatMap extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          const Wrap(
-            spacing: 16,
-            runSpacing: 8,
-            children: [
-              _SeatLegend(color: AppColors.text, label: 'Empty (Available)'),
-              _SeatLegend(color: AppColors.green, label: 'Booked'),
-            ],
-          ),
+          FleetSeatMapDetails(bus: bus),
+          const SizedBox(height: 14),
+          const FleetSeatLegend(),
           const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.all(14),
@@ -138,14 +136,19 @@ class FleetSeatMap extends StatelessWidget {
 
   Widget _seatButton(int id) {
     final isBooked = bus.bookedSeatNumbers.contains(id);
+    final isSelected = selectedSeats.contains(id);
     return InkWell(
-      onTap: () => onToggleSeat(id),
+      onTap: isBooked ? null : () => onSelectSeat(id),
       borderRadius: BorderRadius.circular(6),
       child: Container(
         height: 36,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: isBooked ? AppColors.green : AppColors.text,
+          color: isBooked
+              ? AppColors.green
+              : isSelected
+              ? AppColors.amber
+              : AppColors.text,
           borderRadius: BorderRadius.circular(6),
         ),
         child: Text(
@@ -153,43 +156,15 @@ class FleetSeatMap extends StatelessWidget {
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w600,
-            color: isBooked ? const Color(0xFF052E16) : const Color(0xFF2E3039),
+            color: isBooked
+                ? const Color(0xFF052E16)
+                : isSelected
+                ? const Color(0xFF2A1700)
+                : const Color(0xFF2E3039),
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
       ),
-    );
-  }
-}
-
-class _SeatLegend extends StatelessWidget {
-  const _SeatLegend({required this.color, required this.label});
-
-  final Color color;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 12,
-          height: 12,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(3),
-          ),
-        ),
-        const SizedBox(width: 6),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            color: color == AppColors.green ? AppColors.green : AppColors.muted,
-          ),
-        ),
-      ],
     );
   }
 }

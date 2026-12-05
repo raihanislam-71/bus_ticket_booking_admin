@@ -10,11 +10,13 @@ class FleetBusCard extends StatelessWidget {
     required this.bus,
     required this.active,
     required this.onTap,
+    required this.onLongPress,
   });
 
   final BusModel bus;
   final bool active;
   final VoidCallback onTap;
+  final VoidCallback onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -28,6 +30,7 @@ class FleetBusCard extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 14),
       child: InkWell(
         onTap: onTap,
+        onLongPress: onLongPress,
         borderRadius: BorderRadius.circular(12),
         child: Container(
           padding: const EdgeInsets.all(20),
@@ -68,8 +71,7 @@ class FleetBusCard extends StatelessWidget {
                               fg: classColor,
                             ),
                             _Pill(
-                              text:
-                                  '${bus.seats} Seats \u00B7 Col ${bus.effectiveColumns} \u00B7 Last ${bus.effectiveLastRowSeats}',
+                              text: '${bus.seats} Seats',
                               bg: AppColors.raised,
                               fg: AppColors.muted,
                             ),
@@ -184,7 +186,10 @@ class _Pill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+    decoration: BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(999),
+    ),
     child: Text(
       text,
       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: fg),

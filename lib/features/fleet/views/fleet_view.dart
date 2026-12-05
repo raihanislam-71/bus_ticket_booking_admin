@@ -4,11 +4,31 @@ import 'package:get/get.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../admin/controllers/admin_controller.dart';
+import '../../admin/models/bus_model.dart';
+import '../../pos/views/pos_checkout_card.dart';
+import '../../pos/views/pos_ticket_actions.dart';
 import 'fleet_bus_card.dart';
+import 'fleet_delete_dialog.dart';
 import 'fleet_seat_map.dart';
 
-class FleetView extends StatelessWidget {
+class FleetView extends StatefulWidget {
   const FleetView({super.key});
+
+  @override
+  State<FleetView> createState() => _FleetViewState();
+}
+
+class _FleetViewState extends State<FleetView> {
+  final _name = TextEditingController();
+  final _phone = TextEditingController();
+  PosReceipt? _receipt;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _phone.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -17,6 +37,16 @@ class FleetView extends StatelessWidget {
         final filtered = c.buses
             .where((b) => b.name.toLowerCase().contains(c.search))
             .toList();
+        if (c.buses.isEmpty) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _FleetHeader(onAddBus: () => c.go('addbus')),
+              const SizedBox(height: 22),
+              const Center(child: Text('No buses in the fleet.')),
+            ],
+          );
+        }
         final activeBus = c.buses.firstWhere(
           (b) => b.name == c.selectedBus,
           orElse: () => c.buses.first,
@@ -35,18 +65,39 @@ class FleetView extends StatelessWidget {
                       FleetBusCard(
                         bus: bus,
                         active: c.selectedBus == bus.name,
-                        onTap: () => c.selectBus(bus),
+                        onTap: () => _selectBus(c, bus),
+                        onLongPress: () => _confirmDelete(c, bus),
                       ),
                   ],
                 );
                 final seatMap = FleetSeatMap(
                   bus: activeBus,
-                  onToggleSeat: (seat) => c.toggleFleetSeat(activeBus, seat),
+                  selectedSeats: c.selectedSeats,
+                  onSelectSeat: c.toggleSeat,
+                );
+                final checkout = PosCheckoutCard(
+                  controller: c,
+                  bus: activeBus,
+                  nameCtrl: _name,
+                  phoneCtrl: _phone,
+                  receipt: _receipt,
+                  onIssue: () {
+                    final receipt = issueCounterTicket(
+                      c,
+                      _name,
+                      _phone,
+                      activeBus.fare,
+                    );
+                    if (receipt != null) setState(() => _receipt = receipt);
+                  },
+                );
+                final operations = Column(
+                  children: [seatMap, const SizedBox(height: 16), checkout],
                 );
 
                 if (constraints.maxWidth < 900) {
                   return Column(
-                    children: [cards, const SizedBox(height: 16), seatMap],
+                    children: [cards, const SizedBox(height: 16), operations],
                   );
                 }
 
@@ -55,7 +106,7 @@ class FleetView extends StatelessWidget {
                   children: [
                     Expanded(flex: 7, child: cards),
                     const SizedBox(width: 16),
-                    Expanded(flex: 5, child: seatMap),
+                    Expanded(flex: 5, child: operations),
                   ],
                 );
               },
@@ -64,6 +115,19 @@ class FleetView extends StatelessWidget {
         );
       },
     );
+  }
+
+  void _selectBus(AdminController controller, BusModel bus) {
+    controller.selectBus(bus);
+    setState(() => _receipt = null);
+  }
+
+  Future<void> _confirmDelete(AdminController controller, BusModel bus) async {
+    final shouldDelete = await showFleetDeleteDialog(context, bus.name);
+    if (shouldDelete == true) {
+      controller.removeBus(bus);
+      setState(() => _receipt = null);
+    }
   }
 }
 
@@ -81,7 +145,7 @@ class _FleetHeader extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Live Fleet & Seat Status',
+              'Live Fleet & Counter POS',
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.w700,
@@ -91,7 +155,7 @@ class _FleetHeader extends StatelessWidget {
             ),
             SizedBox(height: 6),
             Text(
-              'Tap any bus on the left to inspect which seats are empty (available) and which seats are booked.',
+              'Inspect live seats and issue paid walk-in tickets from one screen.',
               style: TextStyle(fontSize: 14, color: AppColors.muted),
             ),
           ],
