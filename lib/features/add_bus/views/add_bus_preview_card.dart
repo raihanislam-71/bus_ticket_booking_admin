@@ -1,0 +1,185 @@
+// ignore_for_file: deprecated_member_use
+import 'package:flutter/material.dart';
+
+import '../../../core/constants/app_colors.dart';
+import 'add_bus_preview_details.dart';
+
+class AddBusPreviewCard extends StatelessWidget {
+  const AddBusPreviewCard({
+    super.key,
+    required this.busName,
+    required this.coachClass,
+    required this.price,
+    required this.originalPrice,
+    required this.fromCity,
+    required this.toCity,
+    required this.depArr,
+    required this.durDist,
+    required this.boarding,
+    required this.dropoff,
+    required this.stops,
+    required this.features,
+  });
+
+  final String busName, coachClass, price, originalPrice;
+  final String fromCity, toCity, depArr, durDist;
+  final String boarding, dropoff, stops;
+  final List<String> features;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'USER APP DETAILS PREVIEW',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: 0.3,
+                  color: AppColors.muted,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 3,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.green.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: const Text(
+                  'Live Sync',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.green,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.outlineVariant),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  busName.isEmpty ? 'Rai Bus Coach' : busName,
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.text,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    const Text(
+                      '\u2605 4.8 (326 ratings)',
+                      style: TextStyle(fontSize: 12, color: AppColors.amber),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.raised,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        coachClass,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.text,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  decoration: const BoxDecoration(
+                    border: Border.symmetric(
+                      horizontal: BorderSide(color: AppColors.outlineVariant),
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      const Text(
+                        'Price per seat',
+                        style: TextStyle(fontSize: 12, color: AppColors.muted),
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            '\u09F3${price.isEmpty ? '0' : price}',
+                            style: const TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.amber,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                          if (originalPrice.isNotEmpty) ...[
+                            const SizedBox(width: 8),
+                            Text(
+                              '\u09F3$originalPrice',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                color: AppColors.outline,
+                                decoration: TextDecoration.lineThrough,
+                                fontFeatures: [FontFeature.tabularFigures()],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                AddBusPreviewDetails(
+                  fromCity: fromCity,
+                  toCity: toCity,
+                  depArr: depArr,
+                  durDist: durDist,
+                  boarding: boarding,
+                  dropoff: dropoff,
+                  stops: stops,
+                  features: features,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
