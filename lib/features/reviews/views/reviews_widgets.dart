@@ -4,26 +4,13 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 
 class ReviewModerationCard extends StatelessWidget {
-  const ReviewModerationCard({
-    super.key,
-    required this.item,
-    required this.onToggle,
-  });
-
+  const ReviewModerationCard({super.key, required this.item});
   final Map<String, String> item;
-  final VoidCallback onToggle;
 
   @override
   Widget build(BuildContext context) {
-    final published = item['status'] == 'Published';
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.outlineVariant),
-      ),
+    return Padding(
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -33,14 +20,14 @@ class ReviewModerationCard extends StatelessWidget {
                 child: Text(
                   item['name']!,
                   style: const TextStyle(
-                    fontSize: 16,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: AppColors.text,
                   ),
                 ),
               ),
               Text(
-                '${item['rating']} \u2605',
+                '${item['rating']} ★',
                 style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
@@ -51,36 +38,17 @@ class ReviewModerationCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            '"${item['message']}"',
-            style: const TextStyle(fontSize: 14, color: AppColors.muted),
+            '“${item['message']}”',
+            style: const TextStyle(
+              fontSize: 14,
+              height: 1.45,
+              color: AppColors.muted,
+            ),
           ),
           const SizedBox(height: 10),
-          Align(
-            alignment: Alignment.centerRight,
-            child: InkWell(
-              onTap: onToggle,
-              borderRadius: BorderRadius.circular(999),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: published
-                      ? AppColors.green.withValues(alpha: 0.15)
-                      : AppColors.raised,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  item['status']!,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                    color: published ? AppColors.green : AppColors.muted,
-                  ),
-                ),
-              ),
-            ),
+          Text(
+            item['date'] ?? '',
+            style: const TextStyle(fontSize: 12, color: AppColors.muted),
           ),
         ],
       ),
@@ -88,24 +56,14 @@ class ReviewModerationCard extends StatelessWidget {
   }
 }
 
-class SupportSettingsCard extends StatelessWidget {
-  const SupportSettingsCard({
-    super.key,
-    required this.hotline,
-    required this.email,
-    required this.saved,
-    required this.onSave,
-  });
-
-  final TextEditingController hotline;
-  final TextEditingController email;
-  final bool saved;
-  final VoidCallback onSave;
+class ReviewPanel extends StatelessWidget {
+  const ReviewPanel({super.key, required this.bus});
+  final Map<String, dynamic> bus;
 
   @override
   Widget build(BuildContext context) {
+    final reviews = bus['reviews'] as List<Map<String, String>>;
     return Container(
-      padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         color: AppColors.card,
         borderRadius: BorderRadius.circular(12),
@@ -114,85 +72,71 @@ class SupportSettingsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'User App Support Info',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              color: AppColors.text,
-            ),
-          ),
-          const SizedBox(height: 16),
-          _field('Hotline Number', hotline, TextInputType.phone),
-          const SizedBox(height: 14),
-          _field('Support Email', email, TextInputType.emailAddress),
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: onSave,
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.blue,
-                foregroundColor: AppColors.text,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.directions_bus,
+                  size: 20,
+                  color: AppColors.amber,
                 ),
-              ),
-              child: const Text('Save Support Details'),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        bus['name'] as String,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.text,
+                        ),
+                      ),
+                      Text(
+                        '${bus['route']} · ${reviews.length} Passenger Reviews',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                _RatingPill(rating: bus['rating'] as String),
+              ],
             ),
           ),
-          if (saved) ...[
-            const SizedBox(height: 10),
-            const Text(
-              'Updated in Rai Bus passenger app.',
-              style: TextStyle(fontSize: 12, color: AppColors.green),
-            ),
+          const Divider(height: 1, color: AppColors.outlineVariant),
+          for (int i = 0; i < reviews.length; i++) ...[
+            ReviewModerationCard(item: reviews[i]),
+            if (i < reviews.length - 1)
+              const Divider(height: 1, color: AppColors.outlineVariant),
           ],
         ],
       ),
     );
   }
+}
 
-  Widget _field(String label, TextEditingController ctrl, TextInputType type) =>
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
-              color: AppColors.muted,
-            ),
-          ),
-          const SizedBox(height: 6),
-          TextField(
-            controller: ctrl,
-            keyboardType: type,
-            style: const TextStyle(fontSize: 13, color: AppColors.text),
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: AppColors.surface,
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 12,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: AppColors.outlineVariant),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: AppColors.outlineVariant),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: AppColors.blue),
-              ),
-            ),
-          ),
-        ],
-      );
+class _RatingPill extends StatelessWidget {
+  const _RatingPill({required this.rating});
+  final String rating;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    decoration: BoxDecoration(
+      color: AppColors.amber.withValues(alpha: 0.15),
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Text(
+      '$rating ★',
+      style: const TextStyle(
+        fontSize: 12,
+        color: AppColors.amber,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+  );
 }
