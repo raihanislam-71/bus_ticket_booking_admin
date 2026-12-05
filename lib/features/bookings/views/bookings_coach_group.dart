@@ -25,6 +25,7 @@ class BookingsCoachGroup extends StatelessWidget {
     final pending = rows.where((r) => r['status'] == 'Pending').length;
 
     return Container(
+      width: double.infinity,
       margin: const EdgeInsets.only(bottom: 18),
       decoration: BoxDecoration(
         color: AppColors.card,
@@ -32,94 +33,90 @@ class BookingsCoachGroup extends StatelessWidget {
         border: Border.all(color: AppColors.outlineVariant),
       ),
       clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-            decoration: const BoxDecoration(
-              color: AppColors.surface,
-              border: Border(
-                bottom: BorderSide(color: AppColors.outlineVariant),
-              ),
-            ),
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 12,
-              runSpacing: 8,
+      child: ExpansionTile(
+        key: PageStorageKey(busName),
+        initiallyExpanded: true,
+        maintainState: true,
+        tilePadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+        childrenPadding: EdgeInsets.zero,
+        backgroundColor: AppColors.tileHeader,
+        collapsedBackgroundColor: AppColors.tileHeader,
+        iconColor: AppColors.muted,
+        collapsedIconColor: AppColors.muted,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        collapsedShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        leading: const Icon(
+          Icons.directions_bus,
+          color: AppColors.amber,
+          size: 19,
+        ),
+        title: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 6,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.directions_bus,
-                      color: AppColors.amber,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 10),
-                    Flexible(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            busName,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.text,
-                            ),
-                          ),
-                          Text(
-                            subtitle,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: AppColors.muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                Text(
+                  busName,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.text,
+                  ),
                 ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (confirmed > 0)
-                      BookingCountPill(
-                        text: '$confirmed Confirmed',
-                        color: AppColors.green,
-                      ),
-                    if (confirmed > 0 && pending > 0) const SizedBox(width: 6),
-                    if (pending > 0)
-                      BookingCountPill(
-                        text: '$pending Pending',
-                        color: AppColors.amber,
-                      ),
-                  ],
+                Text(
+                  subtitle,
+                  style: const TextStyle(fontSize: 11, color: AppColors.muted),
                 ),
               ],
             ),
-          ),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              if (constraints.maxWidth < 760) {
-                return Column(
-                  children: [
-                    for (int i = 0; i < rows.length; i++)
-                      BookingsMobileRow(
-                        row: rows[i],
-                        showBorder: i < rows.length - 1,
-                        onToggle: () => onToggleStatus(rows[i]),
-                      ),
-                  ],
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                if (confirmed > 0)
+                  BookingCountPill(
+                    text: '$confirmed Confirmed',
+                    color: AppColors.green,
+                  ),
+                if (pending > 0)
+                  BookingCountPill(
+                    text: '$pending Pending',
+                    color: AppColors.amber,
+                  ),
+              ],
+            ),
+          ],
+        ),
+        children: [
+          Container(
+            width: double.infinity,
+            color: AppColors.surface,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth < 760) {
+                  return Column(
+                    children: [
+                      for (int i = 0; i < rows.length; i++)
+                        BookingsMobileRow(
+                          row: rows[i],
+                          showBorder: i < rows.length - 1,
+                          onToggle: () => onToggleStatus(rows[i]),
+                        ),
+                    ],
+                  );
+                }
+                return BookingsDesktopTable(
+                  rows: rows,
+                  onToggleStatus: onToggleStatus,
                 );
-              }
-              return BookingsDesktopTable(
-                rows: rows,
-                onToggleStatus: onToggleStatus,
-              );
-            },
+              },
+            ),
           ),
         ],
       ),

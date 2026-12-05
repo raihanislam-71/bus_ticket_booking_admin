@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import 'bookings_pills.dart';
+import 'bookings_table_header.dart';
 
 class BookingsDesktopTable extends StatelessWidget {
   const BookingsDesktopTable({
@@ -16,95 +17,102 @@ class BookingsDesktopTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minWidth: 760),
-        child: DataTable(
-          headingRowHeight: 42,
-          dataRowMinHeight: 54,
-          dataRowMaxHeight: 58,
-          dividerThickness: 1,
-          columns: const [
-            DataColumn(label: _Th('BOOKING ID')),
-            DataColumn(label: _Th('PASSENGER & PHONE')),
-            DataColumn(label: _Th('SEAT')),
-            DataColumn(label: _Th('METHOD')),
-            DataColumn(label: _Th('FARE'), numeric: true),
-            DataColumn(label: _Th('STATUS')),
-            DataColumn(label: _Th('ACTION'), numeric: true),
-          ],
-          rows: [
-            for (final b in rows)
-              DataRow(
-                cells: [
-                  DataCell(
-                    Text(
-                      b['id'] ?? '',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: AppColors.text,
-                        fontFeatures: [FontFeature.tabularFigures()],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final tableWidth = constraints.maxWidth < 760
+            ? 760.0
+            : constraints.maxWidth;
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: tableWidth),
+            child: DataTable(
+              headingRowHeight: 42,
+              dataRowMinHeight: 54,
+              dataRowMaxHeight: 58,
+              dividerThickness: 1,
+              columns: const [
+                DataColumn(label: BookingsTableHeader('BOOKING ID')),
+                DataColumn(label: BookingsTableHeader('PASSENGER & PHONE')),
+                DataColumn(label: BookingsTableHeader('SEAT')),
+                DataColumn(label: BookingsTableHeader('METHOD')),
+                DataColumn(label: BookingsTableHeader('FARE'), numeric: true),
+                DataColumn(label: BookingsTableHeader('STATUS')),
+                DataColumn(label: BookingsTableHeader('ACTION'), numeric: true),
+              ],
+              rows: [
+                for (final b in rows)
+                  DataRow(
+                    cells: [
+                      DataCell(
+                        Text(
+                          b['id'] ?? '',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: AppColors.text,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                  DataCell(
-                    Text(
-                      '${b['name']} \u00B7 ${b['phone']}',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: AppColors.text,
+                      DataCell(
+                        Text(
+                          '${b['name']} \u00B7 ${b['phone']}',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: AppColors.text,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                  DataCell(
-                    Text(
-                      'Seat ${b['seat']}',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: AppColors.muted,
+                      DataCell(
+                        Text(
+                          'Seat ${b['seat']}',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: AppColors.muted,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                  DataCell(
-                    Text(
-                      b['method'] ?? '',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: AppColors.text,
+                      DataCell(
+                        Text(
+                          b['method'] ?? '',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: AppColors.text,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                  DataCell(
-                    Text(
-                      b['fare'] ?? '',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.amber,
-                        fontFeatures: [FontFeature.tabularFigures()],
+                      DataCell(
+                        Text(
+                          b['fare'] ?? '',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.amber,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
                       ),
-                    ),
+                      DataCell(
+                        BookingCountPill(
+                          text: b['status'] ?? 'Pending',
+                          color: b['status'] == 'Confirmed'
+                              ? AppColors.green
+                              : AppColors.amber,
+                        ),
+                      ),
+                      DataCell(
+                        BookingActionBtn(
+                          isPending: b['status'] == 'Pending',
+                          onTap: () => onToggleStatus(b),
+                        ),
+                      ),
+                    ],
                   ),
-                  DataCell(
-                    BookingCountPill(
-                      text: b['status'] ?? 'Pending',
-                      color: b['status'] == 'Confirmed'
-                          ? AppColors.green
-                          : AppColors.amber,
-                    ),
-                  ),
-                  DataCell(
-                    BookingActionBtn(
-                      isPending: b['status'] == 'Pending',
-                      onTap: () => onToggleStatus(b),
-                    ),
-                  ),
-                ],
-              ),
-          ],
-        ),
-      ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -177,19 +185,4 @@ class BookingsMobileRow extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Th extends StatelessWidget {
-  const _Th(this.text);
-  final String text;
-  @override
-  Widget build(BuildContext context) => Text(
-    text,
-    style: const TextStyle(
-      fontSize: 11,
-      fontWeight: FontWeight.w500,
-      letterSpacing: 0.3,
-      color: AppColors.muted,
-    ),
-  );
 }

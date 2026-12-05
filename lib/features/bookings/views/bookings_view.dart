@@ -11,9 +11,12 @@ class BookingsView extends StatelessWidget {
   const BookingsView({super.key});
 
   static const _groupMeta = {
-    'Rai Bus Premier AC': 'Dhaka \u2192 Chittagong \u00B7 08:00 AM \u00B7 \u09F3750 / seat',
-    'Rai Bus Royal AC': "Dhaka \u2192 Cox's Bazar \u00B7 09:30 PM \u00B7 \u09F3950 / seat",
-    'Rai Bus Sleeper': 'Dhaka \u2192 Chittagong \u00B7 10:15 PM \u00B7 \u09F31,250 / seat',
+    'Rai Bus Premier AC':
+        'Dhaka \u2192 Chittagong \u00B7 08:00 AM \u00B7 \u09F3750 / seat',
+    'Rai Bus Royal AC':
+        "Dhaka \u2192 Cox's Bazar \u00B7 09:30 PM \u00B7 \u09F3950 / seat",
+    'Rai Bus Sleeper':
+        'Dhaka \u2192 Chittagong \u00B7 10:15 PM \u00B7 \u09F31,250 / seat',
   };
 
   @override
@@ -38,6 +41,13 @@ class BookingsView extends StatelessWidget {
         for (final b in filtered) {
           final key = b['bus'] ?? 'Rai Bus Premier AC';
           grouped.putIfAbsent(key, () => []).add(b);
+        }
+        for (final rows in grouped.values) {
+          rows.sort((a, b) {
+            final aPriority = a['status'] == 'Pending' ? 0 : 1;
+            final bPriority = b['status'] == 'Pending' ? 0 : 1;
+            return aPriority.compareTo(bPriority);
+          });
         }
 
         return Column(

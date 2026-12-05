@@ -70,11 +70,15 @@ class BookingsHeaderAndFilters extends StatelessWidget {
                   ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(color: AppColors.outlineVariant),
+                    borderSide: const BorderSide(
+                      color: AppColors.outlineVariant,
+                    ),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(color: AppColors.outlineVariant),
+                    borderSide: const BorderSide(
+                      color: AppColors.outlineVariant,
+                    ),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
@@ -101,14 +105,9 @@ class BookingsHeaderAndFilters extends StatelessWidget {
           },
         ),
         const SizedBox(height: 18),
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          runAlignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            Container(
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final statusTabs = Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
                 color: AppColors.card,
@@ -136,8 +135,8 @@ class BookingsHeaderAndFilters extends StatelessWidget {
                   ),
                 ],
               ),
-            ),
-            Wrap(
+            );
+            final coachFilters = Wrap(
               spacing: 6,
               runSpacing: 6,
               children: [
@@ -148,8 +147,18 @@ class BookingsHeaderAndFilters extends StatelessWidget {
                     onTap: () => controller.filterBusModel(item.$1),
                   ),
               ],
-            ),
-          ],
+            );
+
+            if (constraints.maxWidth < 920) {
+              return Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: 12,
+                runSpacing: 12,
+                children: [statusTabs, coachFilters],
+              );
+            }
+            return Row(children: [statusTabs, const Spacer(), coachFilters]);
+          },
         ),
       ],
     );
