@@ -11,6 +11,7 @@ class AddBusPreviewCard extends StatelessWidget {
     required this.coachClass,
     required this.price,
     required this.originalPrice,
+    required this.discount,
     required this.fromCity,
     required this.toCity,
     required this.depArr,
@@ -21,13 +22,15 @@ class AddBusPreviewCard extends StatelessWidget {
     required this.features,
   });
 
-  final String busName, coachClass, price, originalPrice;
+  final String busName, coachClass, price, originalPrice, discount;
   final String fromCity, toCity, depArr, durDist;
   final String boarding, dropoff, stops;
   final List<String> features;
 
   @override
   Widget build(BuildContext context) {
+    final amount = int.tryParse(discount.trim());
+    final showDiscount = amount != null && amount > 0;
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
@@ -82,7 +85,7 @@ class AddBusPreviewCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  busName.isEmpty ? 'Rai Bus Coach' : busName,
+                  busName.isEmpty ? 'Bus name' : busName,
                   style: const TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
@@ -107,7 +110,7 @@ class AddBusPreviewCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
-                        coachClass,
+                        coachClass.isEmpty ? 'Coach class' : coachClass,
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w500,
@@ -139,7 +142,7 @@ class AddBusPreviewCard extends StatelessWidget {
                         textBaseline: TextBaseline.alphabetic,
                         children: [
                           Text(
-                            '\u09F3${price.isEmpty ? '0' : price}',
+                            price.isEmpty ? '—' : '\u09F3$price',
                             style: const TextStyle(
                               fontSize: 28,
                               fontWeight: FontWeight.w700,
@@ -147,7 +150,7 @@ class AddBusPreviewCard extends StatelessWidget {
                               fontFeatures: [FontFeature.tabularFigures()],
                             ),
                           ),
-                          if (originalPrice.isNotEmpty) ...[
+                          if (showDiscount && originalPrice.isNotEmpty) ...[
                             const SizedBox(width: 8),
                             Text(
                               '\u09F3$originalPrice',

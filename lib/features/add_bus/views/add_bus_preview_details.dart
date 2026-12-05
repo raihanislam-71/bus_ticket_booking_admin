@@ -36,31 +36,43 @@ class AddBusPreviewDetails extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    fromCity.isEmpty ? 'Dhaka' : fromCity,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.text,
+                  Expanded(
+                    flex: 3,
+                    child: _RoutePreviewPoint(
+                      city: fromCity.isEmpty ? 'From city' : fromCity,
+                      time: _timeAt(depArr, 0),
                     ),
                   ),
-                  const Text('\u2192', style: TextStyle(color: AppColors.muted)),
-                  Text(
-                    toCity.isEmpty ? 'Chittagong' : toCity,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.text,
+                  Expanded(
+                    flex: 4,
+                    child: Column(
+                      children: [
+                        const Icon(
+                          Icons.arrow_right_alt,
+                          size: 22,
+                          color: AppColors.blue,
+                        ),
+                        Text(
+                          durDist,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 10,
+                            color: AppColors.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    flex: 3,
+                    child: _RoutePreviewPoint(
+                      city: toCity.isEmpty ? 'To city' : toCity,
+                      time: _timeAt(depArr, 1),
+                      alignEnd: true,
                     ),
                   ),
                 ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                '$depArr \u00B7 $durDist',
-                style: const TextStyle(fontSize: 12, color: AppColors.muted),
               ),
             ],
           ),
@@ -109,6 +121,39 @@ class AddBusPreviewDetails extends StatelessWidget {
       ],
     );
   }
+}
+
+String _timeAt(String value, int index) {
+  final parts = value.split('→').map((part) => part.trim()).toList();
+  return index < parts.length ? parts[index] : '';
+}
+
+class _RoutePreviewPoint extends StatelessWidget {
+  const _RoutePreviewPoint({
+    required this.city,
+    required this.time,
+    this.alignEnd = false,
+  });
+  final String city, time;
+  final bool alignEnd;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: alignEnd
+        ? CrossAxisAlignment.end
+        : CrossAxisAlignment.start,
+    children: [
+      Text(
+        city,
+        style: const TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+          color: AppColors.text,
+        ),
+      ),
+      Text(time, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+    ],
+  );
 }
 
 class _PreviewPointBox extends StatelessWidget {

@@ -74,8 +74,8 @@ class StitchClassDropdown extends StatelessWidget {
     required this.onChanged,
   });
 
-  final String value;
-  final ValueChanged<String> onChanged;
+  final String? value;
+  final ValueChanged<String?> onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -93,10 +93,13 @@ class StitchClassDropdown extends StatelessWidget {
         const SizedBox(height: 6),
         DropdownButtonFormField<String>(
           initialValue: value,
-          items: ['AC', 'AC Sleeper', 'Non AC']
-              .map((x) => DropdownMenuItem(value: x, child: Text(x)))
-              .toList(),
-          onChanged: (v) => onChanged(v ?? value),
+          hint: const Text('Select coach class'),
+          items: [
+            'AC',
+            'AC Sleeper',
+            'Non AC',
+          ].map((x) => DropdownMenuItem(value: x, child: Text(x))).toList(),
+          onChanged: onChanged,
           decoration: InputDecoration(
             filled: true,
             fillColor: AppColors.surface,

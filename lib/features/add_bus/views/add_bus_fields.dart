@@ -64,11 +64,7 @@ class StitchInputField extends StatelessWidget {
 }
 
 class StitchTwoCol extends StatelessWidget {
-  const StitchTwoCol({
-    super.key,
-    required this.left,
-    required this.right,
-  });
+  const StitchTwoCol({super.key, required this.left, required this.right});
 
   final Widget left;
   final Widget right;
@@ -78,9 +74,7 @@ class StitchTwoCol extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth < 520) {
-          return Column(
-            children: [left, const SizedBox(height: 12), right],
-          );
+          return Column(children: [left, const SizedBox(height: 12), right]);
         }
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,

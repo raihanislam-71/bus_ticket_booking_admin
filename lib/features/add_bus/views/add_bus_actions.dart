@@ -9,6 +9,7 @@ void publishBus({
   required String to,
   required String fare,
   required String originalFare,
+  String discount = '',
   required String depArr,
   required String durDist,
   required int seats,
@@ -19,19 +20,35 @@ void publishBus({
   required String boardingPoint,
   required String dropoffPoint,
 }) {
-  if (name.trim().isEmpty || from.trim().isEmpty || to.trim().isEmpty) {
+  final enteredFare = int.tryParse(fare.trim());
+  if (name.trim().isEmpty ||
+      from.trim().isEmpty ||
+      to.trim().isEmpty ||
+      coachClass.trim().isEmpty ||
+      enteredFare == null ||
+      enteredFare <= 0 ||
+      seats <= 0 ||
+      ![3, 4].contains(columns) ||
+      lastRowSeats <= 0) {
     Get.snackbar(
       'Complete required fields',
-      'Bus name and route are required.',
+      'Complete the bus details, fare and seat layout before publishing.',
     );
     return;
   }
   final times = depArr.split('\u2192').map((e) => e.trim()).toList();
   final parts = durDist.split('\u00B7').map((e) => e.trim()).toList();
+  final originalPrice = int.tryParse(originalFare.trim());
+  final discountAmount = int.tryParse(discount.trim());
+  final fareValue = enteredFare;
+  final fareToPublish =
+      originalPrice != null && discountAmount != null && discountAmount > 0
+      ? (originalPrice - discountAmount).clamp(0, originalPrice)
+      : fareValue;
   Get.find<AdminController>().addBus(
     name.trim(),
     '${from.trim()} \u2192 ${to.trim()}',
-    int.tryParse(fare.trim()) ?? 0,
+    fareToPublish,
     seats,
     coachClass: coachClass,
     features: features,
@@ -42,7 +59,12 @@ void publishBus({
         : '08:00 AM',
     arrival: times.length > 1 ? times[1] : '',
     distance: parts.length > 1 ? parts[1] : '',
-    originalFare: int.tryParse(originalFare.trim()),
+    originalFare: discountAmount != null && discountAmount > 0
+        ? originalPrice
+        : null,
+    discountAmount: discountAmount != null && discountAmount > 0
+        ? discountAmount
+        : null,
     columns: columns,
     lastRowSeats: lastRowSeats,
   );

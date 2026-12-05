@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
+import 'add_bus_layout_controls.dart';
 
 class AddBusLayoutSection extends StatelessWidget {
   const AddBusLayoutSection({
@@ -29,7 +30,16 @@ class AddBusLayoutSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final lastOptions = columns == 3 ? [3, 4] : [4, 5];
+    final lastOptions = columns == 3
+        ? [3, 4]
+        : columns == 4
+        ? [4, 5]
+        : <int>[];
+    final minSeats = columns == 3
+        ? 15
+        : columns == 4
+        ? 20
+        : 16;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -46,12 +56,49 @@ class AddBusLayoutSection extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
-            for (final feat in _allFeatures)
-              _FeatureChip(
+            for (final feat in {..._allFeatures, ...activeFeatures})
+              AddBusFeatureChip(
                 label: feat,
                 selected: activeFeatures.contains(feat),
                 onTap: () => onToggleFeature(feat),
               ),
+            AddBusFeatureChip(
+              label: '+ Add feature',
+              selected: false,
+              onTap: () async {
+                final controller = TextEditingController();
+                final feature = await showDialog<String>(
+                  context: context,
+                  builder: (dialogContext) => AlertDialog(
+                    title: const Text('Add bus feature'),
+                    content: TextField(
+                      controller: controller,
+                      autofocus: true,
+                      decoration: const InputDecoration(
+                        hintText: 'e.g. GPS Tracking',
+                      ),
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(dialogContext),
+                        child: const Text('Cancel'),
+                      ),
+                      FilledButton(
+                        onPressed: () => Navigator.pop(
+                          dialogContext,
+                          controller.text.trim(),
+                        ),
+                        child: const Text('Add'),
+                      ),
+                    ],
+                  ),
+                );
+                if (feature != null && feature.isNotEmpty) {
+                  onToggleFeature(feature);
+                }
+                controller.dispose();
+              },
+            ),
           ],
         ),
         const SizedBox(height: 14),
@@ -73,7 +120,7 @@ class AddBusLayoutSection extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Seats: $seats',
+                    'Seats: ${seats == 0 ? '—' : seats}',
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -82,16 +129,26 @@ class AddBusLayoutSection extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  _SquareBtn(
+                  AddBusLayoutButton(
                     label: '\u2212',
-                    active: true,
-                    onTap: () => onSeatsChanged(seats > 16 ? seats - 1 : 16),
+                    active: seats > minSeats,
+                    onTap: () {
+                      if (seats > minSeats) {
+                        onSeatsChanged(seats - (columns > 0 ? columns : 1));
+                      }
+                    },
                   ),
                   const SizedBox(width: 6),
-                  _SquareBtn(
+                  AddBusLayoutButton(
                     label: '+',
-                    active: true,
-                    onTap: () => onSeatsChanged(seats < 52 ? seats + 1 : 52),
+                    active: seats > 0,
+                    onTap: () => onSeatsChanged(
+                      seats == 0
+                          ? 16
+                          : seats < 52
+                          ? (seats + (columns > 0 ? columns : 1)).clamp(16, 52)
+                          : 52,
+                    ),
                   ),
                 ],
               ),
@@ -104,7 +161,7 @@ class AddBusLayoutSection extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   for (final col in [3, 4]) ...[
-                    _SquareBtn(
+                    AddBusLayoutButton(
                       label: '$col',
                       active: columns == col,
                       onTap: () => onColumnsChanged(col),
@@ -122,7 +179,7 @@ class AddBusLayoutSection extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   for (int i = 0; i < lastOptions.length; i++) ...[
-                    _SquareBtn(
+                    AddBusLayoutButton(
                       label: '${lastOptions[i]}',
                       active: lastRowSeats == lastOptions[i],
                       onTap: () => onLastRowChanged(lastOptions[i]),
@@ -137,64 +194,4 @@ class AddBusLayoutSection extends StatelessWidget {
       ],
     );
   }
-}
-
-class _FeatureChip extends StatelessWidget {
-  const _FeatureChip({required this.label, required this.selected, required this.onTap});
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(999),
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-      decoration: BoxDecoration(
-        color: selected ? AppColors.blue : AppColors.surface,
-        borderRadius: BorderRadius.circular(999),
-        border: selected ? null : Border.all(color: AppColors.outlineVariant),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w500,
-          color: selected ? AppColors.text : AppColors.muted,
-        ),
-      ),
-    ),
-  );
-}
-
-class _SquareBtn extends StatelessWidget {
-  const _SquareBtn({required this.label, required this.active, required this.onTap});
-  final String label;
-  final bool active;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(6),
-    child: Container(
-      width: 28,
-      height: 28,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: active ? AppColors.blue : AppColors.card,
-        borderRadius: BorderRadius.circular(6),
-        border: active ? null : Border.all(color: AppColors.outlineVariant),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: active ? AppColors.text : AppColors.muted,
-        ),
-      ),
-    ),
-  );
 }
