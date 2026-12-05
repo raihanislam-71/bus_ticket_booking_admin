@@ -10,7 +10,6 @@ import '../../analytics/views/analytics_view.dart';
 import '../../fleet/views/fleet_view.dart';
 import '../../routes/views/routes_view.dart';
 import '../../bookings/views/bookings_view.dart';
-import '../../pos/views/pos_view.dart';
 import '../../payments/views/payments_view.dart';
 import '../../coupons/views/coupons_view.dart';
 import '../../reviews/views/reviews_view.dart';
@@ -178,7 +177,6 @@ class AdminShell extends StatelessWidget {
     'addbus' => const AddBusView(),
     'routes' => const RoutesView(),
     'bookings' => const BookingsView(),
-    'pos' => const PosView(),
     'payments' => const PaymentsView(),
     'coupons' => const CouponsView(),
     'reviews' => const ReviewsView(),

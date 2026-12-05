@@ -159,6 +159,15 @@ class AdminController extends GetxController {
     update();
   }
 
+  void removeBus(BusModel bus) {
+    buses.remove(bus);
+    if (selectedBus == bus.name) {
+      selectedBus = buses.isEmpty ? '' : buses.first.name;
+      selectedSeats.clear();
+    }
+    update();
+  }
+
   void toggleSeat(int seat) {
     selectedSeats.contains(seat)
         ? selectedSeats.remove(seat)
@@ -189,6 +198,7 @@ class AdminController extends GetxController {
     String arrival = '',
     String distance = '',
     int? originalFare,
+    int? discountAmount,
     int columns = 4,
     int lastRowSeats = 4,
   }) {
@@ -201,6 +211,7 @@ class AdminController extends GetxController {
         distance: distance,
         fare: fare,
         originalFare: originalFare,
+        discountAmount: discountAmount,
         seats: seats,
         coachClass: coachClass,
         features: features,

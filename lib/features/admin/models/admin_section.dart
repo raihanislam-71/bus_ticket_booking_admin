@@ -14,7 +14,6 @@ const adminSections = [
   AdminSection('Add Bus', Icons.add_circle_outline, 'addbus'),
   AdminSection('Routes & Fares', Icons.alt_route, 'routes'),
   AdminSection('Bookings', Icons.confirmation_number_outlined, 'bookings'),
-  AdminSection('Counter Ticket', Icons.point_of_sale, 'pos'),
   AdminSection('Payments', Icons.account_balance_wallet_outlined, 'payments'),
   AdminSection('Coupons', Icons.local_activity_outlined, 'coupons'),
   AdminSection('Reviews & Support', Icons.star_outline, 'reviews'),

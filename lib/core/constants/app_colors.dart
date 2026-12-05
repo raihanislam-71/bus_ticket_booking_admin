@@ -5,6 +5,7 @@ abstract final class AppColors {
   static const background = Color(0xFF11131B);
   static const sidebar = Color(0xFF0C0E16);
   static const surface = Color(0xFF191B23);
+  static const tileHeader = Color(0xFF151720);
   static const card = Color(0xFF1D1F27);
   static const raised = Color(0xFF282A32);
   static const surfaceHighest = Color(0xFF32343D);
@@ -19,4 +20,5 @@ abstract final class AppColors {
   static const green = Color(0xFF10B981);
   static const burntOrange = Color(0xFFBC4800);
   static const red = Color(0xFFFFB4AB);
+  static const danger = Color(0xFFDC2626);
 }
