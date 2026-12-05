@@ -1,0 +1,21 @@
+﻿// ignore_for_file: deprecated_member_use
+import 'package:flutter/material.dart';
+
+class AdminSection {
+  const AdminSection(this.label, this.icon, this.page);
+  final String label;
+  final IconData icon;
+  final String page;
+}
+
+const adminSections = [
+  AdminSection('Analytics', Icons.analytics, 'analytics'),
+  AdminSection('Live Fleet', Icons.directions_bus_outlined, 'fleet'),
+  AdminSection('Add Bus', Icons.add_circle_outline, 'addbus'),
+  AdminSection('Routes & Fares', Icons.alt_route, 'routes'),
+  AdminSection('Bookings', Icons.confirmation_number_outlined, 'bookings'),
+  AdminSection('Counter Ticket', Icons.point_of_sale, 'pos'),
+  AdminSection('Payments', Icons.account_balance_wallet_outlined, 'payments'),
+  AdminSection('Coupons', Icons.local_activity_outlined, 'coupons'),
+  AdminSection('Reviews & Support', Icons.star_outline, 'reviews'),
+];
