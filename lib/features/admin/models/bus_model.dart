@@ -14,6 +14,7 @@ class BusModel {
     this.distance = '',
     this.arrival = '',
     this.originalFare,
+    this.discountAmount,
     this.columns = 4,
     this.lastRowSeats = 4,
     Set<int>? bookedSeatNumbers,
@@ -34,6 +35,7 @@ class BusModel {
   final String distance;
   final String arrival;
   final int? originalFare;
+  final int? discountAmount;
   final int columns;
   final int lastRowSeats;
   final Set<int> bookedSeatNumbers;

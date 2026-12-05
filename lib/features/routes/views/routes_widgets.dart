@@ -4,83 +4,6 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../admin/models/bus_model.dart';
 
-class RoutesHeader extends StatelessWidget {
-  const RoutesHeader({
-    super.key,
-    required this.routes,
-    required this.selected,
-    required this.onSelect,
-  });
-
-  final List<String> routes;
-  final String selected;
-  final ValueChanged<String> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      runAlignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 16,
-      runSpacing: 14,
-      children: [
-        const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Active Routes Monitor',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.w700,
-                color: AppColors.text,
-                letterSpacing: -0.2,
-              ),
-            ),
-            SizedBox(height: 6),
-            Text(
-              'View which intercity corridors currently have active buses running and inspect live seat occupancy per route.',
-              style: TextStyle(fontSize: 14, color: AppColors.muted),
-            ),
-          ],
-        ),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            for (final r in routes)
-              InkWell(
-                onTap: () => onSelect(r),
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 7,
-                  ),
-                  decoration: BoxDecoration(
-                    color: selected == r ? AppColors.blue : AppColors.card,
-                    borderRadius: BorderRadius.circular(8),
-                    border: selected == r
-                        ? null
-                        : Border.all(color: AppColors.outlineVariant),
-                  ),
-                  child: Text(
-                    r,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: selected == r ? AppColors.text : AppColors.muted,
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
 class MobileRouteRow extends StatelessWidget {
   const MobileRouteRow({
     super.key,
@@ -118,8 +41,8 @@ class MobileRouteRow extends StatelessWidget {
               Text(
                 '\u09F3${bus.fare}',
                 style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
                   color: AppColors.amber,
                 ),
               ),
