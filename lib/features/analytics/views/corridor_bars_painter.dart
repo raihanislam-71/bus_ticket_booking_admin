@@ -7,9 +7,10 @@ import '../../../core/constants/app_colors.dart';
 import '../models/analytics_data.dart';
 
 class CorridorBarsPainter extends CustomPainter {
-  CorridorBarsPainter({required this.items});
+  CorridorBarsPainter({required this.items, this.progress = 1});
 
   final List<CorridorVolumeItem> items;
+  final double progress;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -40,7 +41,7 @@ class CorridorBarsPainter extends CustomPainter {
 
       double currentBottom = baseY;
       for (final seg in segments) {
-        final segH = (seg.$1 / 250) * plotH;
+        final segH = (seg.$1 / 250) * plotH * progress;
         canvas.drawRect(
           Rect.fromLTWH(left, currentBottom - segH, barW, segH),
           Paint()..color = seg.$2,
@@ -118,9 +119,13 @@ class CorridorBarsPainter extends CustomPainter {
       text: TextSpan(text: text, style: style),
       textDirection: TextDirection.ltr,
     )..layout();
-    tp.paint(canvas, Offset(center.dx - tp.width / 2, center.dy - tp.height / 2));
+    tp.paint(
+      canvas,
+      Offset(center.dx - tp.width / 2, center.dy - tp.height / 2),
+    );
   }
 
   @override
-  bool shouldRepaint(covariant CorridorBarsPainter old) => false;
+  bool shouldRepaint(covariant CorridorBarsPainter old) =>
+      old.progress != progress;
 }

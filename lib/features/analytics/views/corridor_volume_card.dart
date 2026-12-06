@@ -1,12 +1,30 @@
 // ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../models/analytics_data.dart';
+import '../controllers/analytics_controller.dart';
 import 'corridor_bars_painter.dart';
 
-class CorridorVolumeCard extends StatelessWidget {
+class CorridorVolumeCard extends StatefulWidget {
   const CorridorVolumeCard({super.key});
+
+  @override
+  State<CorridorVolumeCard> createState() => _CorridorVolumeCardState();
+}
+
+class _CorridorVolumeCardState extends State<CorridorVolumeCard>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..forward();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -61,9 +79,15 @@ class CorridorVolumeCard extends StatelessWidget {
           SizedBox(
             height: 220,
             width: double.infinity,
-            child: CustomPaint(
-              painter: CorridorBarsPainter(
-                items: AnalyticsMockData.corridors,
+            child: GetBuilder<AnalyticsController>(
+              builder: (c) => AnimatedBuilder(
+                animation: _controller,
+                builder: (context, _) => CustomPaint(
+                  painter: CorridorBarsPainter(
+                    items: c.corridors,
+                    progress: Curves.easeOutCubic.transform(_controller.value),
+                  ),
+                ),
               ),
             ),
           ),
