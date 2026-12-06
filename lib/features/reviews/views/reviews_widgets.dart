@@ -65,7 +65,7 @@ class ReviewPanel extends StatelessWidget {
     final reviews = bus['reviews'] as List<Map<String, String>>;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.outlineVariant),
       ),

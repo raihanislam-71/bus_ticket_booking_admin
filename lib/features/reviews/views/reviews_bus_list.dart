@@ -22,7 +22,7 @@ class ReviewsBusList extends StatelessWidget {
     );
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.outlineVariant),
       ),
@@ -88,7 +88,7 @@ class _BusChoice extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 4),
       child: Material(
         color: selected
-            ? AppColors.amber.withValues(alpha: 0.10)
+            ? AppColors.tileHeader
             : Colors.transparent,
         borderRadius: BorderRadius.circular(8),
         child: InkWell(
