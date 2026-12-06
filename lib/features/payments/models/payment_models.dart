@@ -2,14 +2,12 @@
 class MfsWalletModel {
   MfsWalletModel({
     required this.name,
-    required this.shareSummary,
     required this.number,
     this.accountType = 'Merchant',
     this.enabled = true,
   });
 
   final String name;
-  final String shareSummary;
   String number;
   String accountType;
   bool enabled;

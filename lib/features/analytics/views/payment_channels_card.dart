@@ -2,17 +2,37 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../controllers/analytics_controller.dart';
 import '../models/analytics_data.dart';
 
-class PaymentChannelsCard extends StatelessWidget {
+class PaymentChannelsCard extends StatefulWidget {
   const PaymentChannelsCard({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    const channels = AnalyticsMockData.paymentChannels;
-    return Container(
+  State<PaymentChannelsCard> createState() => _PaymentChannelsCardState();
+}
+
+class _PaymentChannelsCardState extends State<PaymentChannelsCard>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..forward();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => GetBuilder<AnalyticsController>(
+    builder: (c) {
+      final channels = c.paymentChannels;
+      return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         color: AppColors.card,
@@ -49,9 +69,17 @@ class PaymentChannelsCard extends StatelessWidget {
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  CustomPaint(
-                    size: const Size(188, 188),
-                    painter: _DonutPainter(channels: channels),
+                  AnimatedBuilder(
+                    animation: _controller,
+                    builder: (context, _) => CustomPaint(
+                      size: const Size(188, 188),
+                      painter: _DonutPainter(
+                        channels: channels,
+                        progress: Curves.easeOutCubic.transform(
+                          _controller.value,
+                        ),
+                      ),
+                    ),
                   ),
                   const Column(
                     mainAxisSize: MainAxisSize.min,
@@ -88,7 +116,11 @@ class PaymentChannelsCard extends StatelessWidget {
                   children: [
                     Expanded(child: _LegendPill(item: channels[i])),
                     const SizedBox(width: 8),
-                    Expanded(child: _LegendPill(item: channels[i + 1])),
+                    Expanded(
+                      child: i + 1 < channels.length
+                          ? _LegendPill(item: channels[i + 1])
+                          : const SizedBox.shrink(),
+                    ),
                   ],
                 ),
                 if (i + 2 < channels.length) const SizedBox(height: 8),
@@ -98,7 +130,8 @@ class PaymentChannelsCard extends StatelessWidget {
         ],
       ),
     );
-  }
+    },
+  );
 }
 
 class _LegendPill extends StatelessWidget {
@@ -147,9 +180,10 @@ class _LegendPill extends StatelessWidget {
 }
 
 class _DonutPainter extends CustomPainter {
-  _DonutPainter({required this.channels});
+  _DonutPainter({required this.channels, this.progress = 1});
 
   final List<PaymentChannelItem> channels;
+  final double progress;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -164,9 +198,15 @@ class _DonutPainter extends CustomPainter {
     canvas.drawCircle(center, radius, trackPaint);
 
     double startAngle = -math.pi / 2;
+    final endAngle = -math.pi / 2 + (2 * math.pi * progress);
     const gap = 0.035;
     for (final ch in channels) {
       final sweep = (ch.percent / 100) * 2 * math.pi;
+      final visibleSweep = math.max(
+        0.0,
+        math.min(sweep - gap, endAngle - startAngle),
+      );
+      if (visibleSweep <= 0) break;
       final paint = Paint()
         ..color = ch.color
         ..style = PaintingStyle.stroke
@@ -175,7 +215,7 @@ class _DonutPainter extends CustomPainter {
       canvas.drawArc(
         rect,
         startAngle,
-        math.max(0.01, sweep - gap),
+        math.max(0.01, visibleSweep),
         false,
         paint,
       );
@@ -184,5 +224,5 @@ class _DonutPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _DonutPainter old) => false;
+  bool shouldRepaint(covariant _DonutPainter old) => old.progress != progress;
 }

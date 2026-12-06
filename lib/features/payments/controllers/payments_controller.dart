@@ -1,93 +1,132 @@
 // ignore_for_file: deprecated_member_use
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 
+import '../../../core/services/admin_config_firestore_service.dart';
 import '../models/payment_models.dart';
 
 class PaymentsController extends GetxController {
+  final AdminConfigFirestoreService _service = AdminConfigFirestoreService();
   String? syncMessage;
 
   final List<MfsWalletModel> wallets = [
-    MfsWalletModel(
-      name: 'bKash',
-      shareSummary: '\u09F32,60,550 \u00B7 54% share',
-      number: '01711-004521',
-      enabled: true,
-    ),
-    MfsWalletModel(
-      name: 'Nagad',
-      shareSummary: '\u09F31,15,800 \u00B7 24% share',
-      number: '01819-332104',
-      enabled: true,
-    ),
-    MfsWalletModel(
-      name: 'Rocket',
-      shareSummary: '\u09F338,600 \u00B7 8% share',
-      number: '01912-8842107',
-      enabled: true,
-    ),
-    MfsWalletModel(
-      name: 'Upay',
-      shareSummary: '\u09F314,200 \u00B7 3% share',
-      number: '01610-445120',
-      enabled: false,
-    ),
+    MfsWalletModel(name: 'bKash', number: '', enabled: false),
+    MfsWalletModel(name: 'Nagad', number: '', enabled: false),
+    MfsWalletModel(name: 'Rocket', number: '', enabled: false),
+    MfsWalletModel(name: 'Upay', number: '', enabled: false),
   ];
 
-  final List<CardGatewayModel> gateways = [
-    CardGatewayModel(
-      name: 'Visa / Mastercard',
-      provider: 'SSLCommerz',
-      mid: 'MID-88412',
-      feePercent: '1.8',
-    ),
-    CardGatewayModel(
-      name: 'DBBL Nexus',
-      provider: 'Direct Bank',
-      mid: 'DBBL-4420',
-      feePercent: '1.2',
-    ),
-    CardGatewayModel(
-      name: 'City Bank Amex',
-      provider: 'CityTouch',
-      mid: 'CBL-1094',
-      feePercent: '2.0',
-    ),
-    CardGatewayModel(
-      name: 'BRAC Bank Card',
-      provider: 'PortWallet',
-      mid: 'BBL-7731',
-      feePercent: '1.5',
-    ),
-  ];
+  final List<CardGatewayModel> gateways = [];
 
-  void toggleWallet(MfsWalletModel wallet) {
+  Future<void> loadFromFirestore() async {
+    try {
+      final data = await _service.fetchPaymentSettings();
+      if (data == null) return;
+      final rawWallets = data['wallets'];
+      if (rawWallets is List && rawWallets.isNotEmpty) {
+        wallets
+          ..clear()
+          ..addAll(
+            rawWallets.whereType<Map<String, dynamic>>().map(
+              (w) => MfsWalletModel(
+                name: (w['name'] as String?) ?? '',
+                number: (w['number'] as String?) ?? '',
+                accountType: (w['accountType'] as String?) ?? 'Merchant',
+                enabled: (w['enabled'] as bool?) ?? true,
+              ),
+            ),
+          );
+      }
+      final rawGateways = data['gateways'];
+      if (rawGateways is List) {
+        gateways
+          ..clear()
+          ..addAll(
+            rawGateways.whereType<Map<String, dynamic>>().map(
+              (g) => CardGatewayModel(
+                name: (g['name'] as String?) ?? '',
+                provider: (g['provider'] as String?) ?? '',
+                mid: (g['mid'] as String?) ?? '',
+                feePercent: (g['feePercent'] as String?) ?? '1.5',
+                enabled: (g['enabled'] as bool?) ?? true,
+              ),
+            ),
+          );
+      }
+      update();
+    } catch (e) {
+      debugPrint('Failed to load payment settings: $e');
+    }
+  }
+
+  Future<void> _persist() async {
+    await _service.savePaymentSettings({
+      'wallets': wallets
+          .map(
+            (w) => {
+              'name': w.name,
+              'number': w.number,
+              'accountType': w.accountType,
+              'enabled': w.enabled,
+            },
+          )
+          .toList(),
+      'gateways': gateways
+          .map(
+            (g) => {
+              'name': g.name,
+              'provider': g.provider,
+              'mid': g.mid,
+              'feePercent': g.feePercent,
+              'enabled': g.enabled,
+            },
+          )
+          .toList(),
+    });
+  }
+
+  Future<void> toggleWallet(MfsWalletModel wallet) async {
     wallet.enabled = !wallet.enabled;
     syncMessage =
         '${wallet.name} ${wallet.enabled ? 'enabled' : 'paused'} and synced to passenger checkout.';
     update();
+    await _persist();
   }
 
-  void saveWallet(MfsWalletModel wallet, String number, String type) {
+  Future<void> saveWallet(
+    MfsWalletModel wallet,
+    String number,
+    String type,
+  ) async {
     wallet.number = number.trim();
     wallet.accountType = type;
     syncMessage =
         '${wallet.name} receiving number (${wallet.number}) saved and synced.';
     update();
+    await _persist();
   }
 
-  void toggleGateway(CardGatewayModel gw) {
+  Future<void> toggleGateway(CardGatewayModel gw) async {
     gw.enabled = !gw.enabled;
     syncMessage =
         '${gw.name} ${gw.enabled ? 'enabled' : 'paused'} and synced to passenger checkout.';
     update();
+    await _persist();
   }
 
-  void addGateway({
+  Future<void> deleteGateway(CardGatewayModel gw) async {
+    gateways.remove(gw);
+    syncMessage = '${gw.name} removed from payment options.';
+    update();
+    await _persist();
+  }
+
+  Future<void> addGateway({
     required String name,
     required String provider,
     required String mid,
     required String fee,
-  }) {
+  }) async {
     if (name.trim().isEmpty || mid.trim().isEmpty) return;
     gateways.add(
       CardGatewayModel(
@@ -99,5 +138,6 @@ class PaymentsController extends GetxController {
     );
     syncMessage = '${name.trim()} added and synced to passenger checkout.';
     update();
+    await _persist();
   }
 }

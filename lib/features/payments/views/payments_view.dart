@@ -24,10 +24,6 @@ class PaymentsView extends StatelessWidget {
           PaymentsHeader(
             onManageCoupons: () => Get.find<AdminController>().go('coupons'),
           ),
-          if (c.syncMessage != null) ...[
-            const SizedBox(height: 16),
-            PaymentsSyncBanner(message: c.syncMessage!),
-          ],
           const SizedBox(height: 22),
           const Wrap(
             alignment: WrapAlignment.spaceBetween,
@@ -89,8 +85,11 @@ class PaymentsView extends StatelessWidget {
                                   wallet: c.wallets[i + 1],
                                   onToggle: () =>
                                       c.toggleWallet(c.wallets[i + 1]),
-                                  onSave: (number, type) =>
-                                      c.saveWallet(c.wallets[i + 1], number, type),
+                                  onSave: (number, type) => c.saveWallet(
+                                    c.wallets[i + 1],
+                                    number,
+                                    type,
+                                  ),
                                 )
                               : const SizedBox.shrink(),
                         ),
