@@ -93,13 +93,15 @@ class AddBusPreviewCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 6),
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     const Text(
-                      '\u2605 4.8 (326 ratings)',
+                      '\u2605 New Coach (0 ratings)',
                       style: TextStyle(fontSize: 12, color: AppColors.amber),
                     ),
-                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
@@ -136,33 +138,36 @@ class AddBusPreviewCard extends StatelessWidget {
                         style: TextStyle(fontSize: 12, color: AppColors.muted),
                       ),
                       const SizedBox(height: 4),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        children: [
-                          Text(
-                            price.isEmpty ? '—' : '\u09F3$price',
-                            style: const TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.amber,
-                              fontFeatures: [FontFeature.tabularFigures()],
-                            ),
-                          ),
-                          if (showDiscount && originalPrice.isNotEmpty) ...[
-                            const SizedBox(width: 8),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
                             Text(
-                              '\u09F3$originalPrice',
+                              price.isEmpty ? '—' : '\u09F3$price',
                               style: const TextStyle(
-                                fontSize: 14,
-                                color: AppColors.outline,
-                                decoration: TextDecoration.lineThrough,
+                                fontSize: 28,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.amber,
                                 fontFeatures: [FontFeature.tabularFigures()],
                               ),
                             ),
+                            if (showDiscount && originalPrice.isNotEmpty) ...[
+                              const SizedBox(width: 8),
+                              Text(
+                                '\u09F3$originalPrice',
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  color: AppColors.outline,
+                                  decoration: TextDecoration.lineThrough,
+                                  fontFeatures: [FontFeature.tabularFigures()],
+                                ),
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ],
                   ),

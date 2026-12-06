@@ -93,6 +93,7 @@ class StitchClassDropdown extends StatelessWidget {
         const SizedBox(height: 6),
         DropdownButtonFormField<String>(
           initialValue: value,
+          isExpanded: true,
           hint: const Text('Select coach class'),
           items: [
             'AC',
