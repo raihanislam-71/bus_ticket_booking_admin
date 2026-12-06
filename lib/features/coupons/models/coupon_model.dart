@@ -8,6 +8,8 @@ class CouponModel {
     required this.conditionsLabel,
     this.status = 'Active',
     this.isAmberBadge = true,
+    this.startDateTime,
+    this.endDateTime,
   });
 
   final String code;
@@ -17,4 +19,6 @@ class CouponModel {
   final String conditionsLabel;
   String status;
   final bool isAmberBadge;
+  final DateTime? startDateTime;
+  final DateTime? endDateTime;
 }

@@ -13,7 +13,6 @@ class _CouponCreateDialogState extends State<CouponCreateDialog> {
   final _code = TextEditingController();
   final _value = TextEditingController(text: '100');
   String _campaign = 'Winter Festival';
-  String _type = 'Flat (\u09F3)';
   @override
   void dispose() {
     _code.dispose();
@@ -48,16 +47,6 @@ class _CouponCreateDialogState extends State<CouponCreateDialog> {
             decoration: const InputDecoration(labelText: 'Campaign'),
           ),
           const SizedBox(height: 10),
-          DropdownButtonFormField<String>(
-            initialValue: _type,
-            items: [
-              'Flat (\u09F3)',
-              'Percent (%)',
-            ].map((x) => DropdownMenuItem(value: x, child: Text(x))).toList(),
-            onChanged: (v) => setState(() => _type = v ?? _type),
-            decoration: const InputDecoration(labelText: 'Discount type'),
-          ),
-          const SizedBox(height: 10),
           TextField(
             controller: _value,
             keyboardType: TextInputType.number,
@@ -81,8 +70,7 @@ class _CouponCreateDialogState extends State<CouponCreateDialog> {
     widget.onPublish({
       'code': code,
       'campaign': _campaign,
-      'discount':
-          '${_value.text} ${_type.startsWith('Flat') ? '\u09F3 Off' : '% Off'}',
+      'discount': '\u09F3${_value.text} Flat Discount',
       'usage': '0 / 500 used',
       'status': 'Active',
     });

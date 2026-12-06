@@ -4,9 +4,16 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 
 class CouponsHeaderAndKpis extends StatelessWidget {
-  const CouponsHeaderAndKpis({super.key, required this.activeCount});
+  const CouponsHeaderAndKpis({
+    super.key,
+    required this.activeCount,
+    required this.totalRedemptions,
+    required this.discountRedeemed,
+  });
 
   final int activeCount;
+  final int totalRedemptions;
+  final int discountRedeemed;
 
   @override
   Widget build(BuildContext context) {
@@ -15,7 +22,6 @@ class CouponsHeaderAndKpis extends StatelessWidget {
       children: [
         LayoutBuilder(
           builder: (context, constraints) {
-            final compact = constraints.maxWidth < 700;
             const titleBlock = Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -36,37 +42,7 @@ class CouponsHeaderAndKpis extends StatelessWidget {
               ],
             );
 
-            final badge = Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              decoration: BoxDecoration(
-                color: AppColors.green.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                '$activeCount Active Campaigns',
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.green,
-                  fontFeatures: [FontFeature.tabularFigures()],
-                ),
-              ),
-            );
-
-            if (compact) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [titleBlock, const SizedBox(height: 12), badge],
-              );
-            }
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                const Expanded(child: titleBlock),
-                const SizedBox(width: 16),
-                badge,
-              ],
-            );
+            return titleBlock;
           },
         ),
         const SizedBox(height: 20),
@@ -78,14 +54,14 @@ class CouponsHeaderAndKpis extends StatelessWidget {
                 value: '$activeCount',
                 valueColor: AppColors.text,
               ),
-              const _CouponKpiCard(
+              _CouponKpiCard(
                 label: 'Total Redemptions',
-                value: '1,284',
+                value: '$totalRedemptions',
                 valueColor: AppColors.blueLight,
               ),
-              const _CouponKpiCard(
+              _CouponKpiCard(
                 label: 'Discount Redeemed',
-                value: '\u09F31,64,200',
+                value: '\u09F3$discountRedeemed',
                 valueColor: AppColors.amber,
               ),
             ];

@@ -1,8 +1,14 @@
 // ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../admin/controllers/admin_controller.dart';
 import '../controllers/coupons_controller.dart';
+import 'coupon_campaign_field.dart';
+import 'coupon_date_time_field.dart';
+import 'coupon_form_fields.dart';
+import 'coupon_schedule_fields.dart';
 
 class CouponBuilderCard extends StatefulWidget {
   const CouponBuilderCard({super.key, required this.controller});
@@ -15,44 +21,53 @@ class CouponBuilderCard extends StatefulWidget {
 
 class _CouponBuilderCardState extends State<CouponBuilderCard> {
   final _code = TextEditingController();
-  final _value = TextEditingController(text: '150');
-  final _maxCap = TextEditingController(text: '250');
-  final _minSpend = TextEditingController(text: '700');
-  final _start = TextEditingController(text: '2026-12-03 09:00');
-  final _end = TextEditingController(text: '2026-12-20 23:59');
-  final _totalLimit = TextEditingController(text: '500');
-  final _userLimit = TextEditingController(text: '1');
+  final _value = TextEditingController();
+  final _minSpend = TextEditingController();
+  final _totalLimit = TextEditingController();
+  final _userLimit = TextEditingController();
+  final _customCampaign = TextEditingController();
+  DateTime _start = DateTime.now();
+  DateTime _end = DateTime.now().add(const Duration(days: 7));
 
-  String _campaign = 'Eid-ul-Fitr';
-  String _type = 'Flat (\u09F3)';
+  String _campaign = 'Pohela Boishakh';
   String _route = 'All Routes';
   String _coach = 'All Coaches';
   String _userRule = 'All Users';
 
   @override
   void dispose() {
-    for (final c in [_code, _value, _maxCap, _minSpend, _start, _end, _totalLimit, _userLimit]) {
+    for (final c in [
+      _code,
+      _value,
+      _minSpend,
+      _totalLimit,
+      _userLimit,
+      _customCampaign,
+    ]) {
       c.dispose();
     }
     super.dispose();
   }
 
   void _publish() {
-    widget.controller.publishCoupon(
+    final published = widget.controller.publishCoupon(
       code: _code.text,
-      campaign: _campaign,
-      discountType: _type,
+      campaign: _campaign == 'Custom' ? _customCampaign.text.trim() : _campaign,
       value: _value.text,
-      maxCap: _maxCap.text,
       minSpend: _minSpend.text,
       route: _route,
       coachClass: _coach,
-      startTime: _start.text,
-      endTime: _end.text,
+      startTime: couponDateLabel(_start),
+      endTime: couponDateLabel(_end),
       totalLimit: _totalLimit.text,
       userLimit: _userLimit.text,
+      startDateTime: _start,
+      endDateTime: _end,
     );
-    _code.clear();
+    if (published) {
+      _code.clear();
+      _customCampaign.clear();
+    }
   }
 
   @override
@@ -67,40 +82,83 @@ class _CouponBuilderCardState extends State<CouponBuilderCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Create New Coupon', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AppColors.text)),
+          const Text(
+            'Create New Coupon',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: AppColors.text,
+            ),
+          ),
           const SizedBox(height: 16),
-          _pair(
-            _input('Coupon Code', _code, hint: 'POHELA2026'),
-            _dropdown('Festival / Campaign', _campaign, ['Eid-ul-Fitr', 'Eid-ul-Azha', 'Pohela Boishakh', 'Winter Festival', 'Victory Day', 'Flash Sale', 'New User'], (v) => setState(() => _campaign = v)),
+          const Text(
+            'Coupon Information',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+              color: AppColors.amber,
+            ),
+          ),
+          const SizedBox(height: 10),
+          couponPair(
+            couponInput('Coupon Code', _code, hint: 'POHELA2026'),
+            couponInput('Discount Amount (\u09F3)', _value, number: true),
           ),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(child: _dropdown('Discount Type', _type, ['Flat (\u09F3)', 'Percent (%)'], (v) => setState(() => _type = v))),
-              const SizedBox(width: 8),
-              Expanded(child: _input('Value', _value, number: true)),
-              const SizedBox(width: 8),
-              Expanded(child: _input('Max Cap (\u09F3)', _maxCap, number: true)),
-            ],
+          CouponCampaignField(
+            customName: _customCampaign,
+            onCustomChanged: () => setState(() => _campaign = 'Custom'),
+            onSuggestionSelected: (value) => setState(() => _campaign = value),
           ),
           const Divider(height: 28, color: AppColors.outlineVariant),
-          const Text('Eligibility & Conditions', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.amber)),
-          const SizedBox(height: 10),
-          _pair(
-            _input('Min Spend (\u09F3)', _minSpend, number: true),
-            _dropdown('Applicable Route', _route, ['All Routes', 'Dhaka \u2192 Chittagong', "Dhaka \u2192 Cox's Bazar", 'Dhaka \u2192 Sylhet'], (v) => setState(() => _route = v)),
+          const Text(
+            'Eligibility & Conditions',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+              color: AppColors.amber,
+            ),
           ),
           const SizedBox(height: 10),
-          _pair(
-            _dropdown('Coach Class', _coach, ['All Coaches', 'AC Only', 'AC Sleeper Only'], (v) => setState(() => _coach = v)),
-            _dropdown('User Rule', _userRule, ['All Users', 'First-Time Users Only'], (v) => setState(() => _userRule = v)),
+          couponPair(
+            couponInput('Min Spend (\u09F3)', _minSpend, number: true, hint: '0'),
+            GetBuilder<AdminController>(
+              builder: (admin) {
+                final routes = [
+                  'All Routes',
+                  ...admin.buses.map((b) => b.route).where((r) => r.isNotEmpty).toSet(),
+                ];
+                final currentRoute = routes.contains(_route) ? _route : 'All Routes';
+                return couponDropdown(
+                  'Applicable Route',
+                  currentRoute,
+                  routes,
+                  (v) => setState(() => _route = v),
+                );
+              },
+            ),
           ),
-          const Divider(height: 28, color: AppColors.outlineVariant),
-          const Text('Schedule & Usage Limits', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.amber)),
           const SizedBox(height: 10),
-          _pair(_input('Start Time', _start), _input('End Time', _end)),
-          const SizedBox(height: 10),
-          _pair(_input('Total Coupon Limit', _totalLimit, number: true), _input('Limit Per User', _userLimit, number: true)),
+          couponPair(
+            couponDropdown('Coach Class', _coach, [
+              'All Coaches',
+              'AC',
+              'Non AC',
+              'AC Sleeper',
+            ], (v) => setState(() => _coach = v)),
+            couponDropdown('User Rule', _userRule, [
+              'All Users',
+              'First-Time Users Only',
+            ], (v) => setState(() => _userRule = v)),
+          ),
+          CouponScheduleFields(
+            start: _start,
+            end: _end,
+            onStartChanged: (value) => setState(() => _start = value),
+            onEndChanged: (value) => setState(() => _end = value),
+            totalLimit: _totalLimit,
+            userLimit: _userLimit,
+          ),
           const SizedBox(height: 18),
           SizedBox(
             width: double.infinity,
@@ -112,7 +170,9 @@ class _CouponBuilderCardState extends State<CouponBuilderCard> {
                 backgroundColor: AppColors.blue,
                 foregroundColor: AppColors.text,
                 padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
             ),
           ),
@@ -120,44 +180,4 @@ class _CouponBuilderCardState extends State<CouponBuilderCard> {
       ),
     );
   }
-
-  Widget _pair(Widget left, Widget right) => Row(
-    children: [Expanded(child: left), const SizedBox(width: 10), Expanded(child: right)],
-  );
-
-  Widget _input(String label, TextEditingController ctrl, {String? hint, bool number = false}) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.muted), overflow: TextOverflow.ellipsis),
-      const SizedBox(height: 5),
-      TextField(controller: ctrl, keyboardType: number ? TextInputType.number : null, style: const TextStyle(fontSize: 13, color: AppColors.text), decoration: _deco(hint: hint)),
-    ],
-  );
-
-  Widget _dropdown(String label, String value, List<String> items, ValueChanged<String> onChanged) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.muted), overflow: TextOverflow.ellipsis),
-      const SizedBox(height: 5),
-      DropdownButtonFormField<String>(
-        initialValue: value,
-        isExpanded: true,
-        items: items.map((x) => DropdownMenuItem(value: x, child: Text(x, overflow: TextOverflow.ellipsis))).toList(),
-        onChanged: (v) => onChanged(v ?? value),
-        decoration: _deco(),
-      ),
-    ],
-  );
-
-  InputDecoration _deco({String? hint}) => InputDecoration(
-    hintText: hint,
-    hintStyle: const TextStyle(color: AppColors.outline),
-    filled: true,
-    fillColor: AppColors.surface,
-    isDense: true,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: AppColors.outlineVariant)),
-    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: AppColors.outlineVariant)),
-    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: AppColors.blue)),
-  );
 }
