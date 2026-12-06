@@ -9,10 +9,12 @@ class GatewayTile extends StatelessWidget {
     super.key,
     required this.gateway,
     required this.onToggle,
+    required this.onDelete,
   });
 
   final CardGatewayModel gateway;
   final VoidCallback onToggle;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -38,31 +40,25 @@ class GatewayTile extends StatelessWidget {
                   ),
                 ),
               ),
-              InkWell(
-                onTap: onToggle,
-                borderRadius: BorderRadius.circular(999),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: gateway.enabled
-                        ? AppColors.green.withValues(alpha: 0.15)
-                        : AppColors.raised,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    gateway.enabled ? 'Enabled' : 'Paused',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                      color: gateway.enabled
-                          ? AppColors.green
-                          : AppColors.muted,
-                    ),
-                  ),
+              Text(
+                gateway.enabled ? 'Enabled' : 'Paused',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  color: gateway.enabled ? AppColors.green : AppColors.muted,
                 ),
+              ),
+              Switch(
+                value: gateway.enabled,
+                onChanged: (_) => onToggle(),
+                activeColor: AppColors.green,
+              ),
+              IconButton(
+                tooltip: 'Delete payment method',
+                onPressed: () => _confirmDelete(context),
+                icon: const Icon(Icons.delete_outline, size: 19),
+                color: AppColors.red,
+                visualDensity: VisualDensity.compact,
               ),
             ],
           ),
@@ -83,5 +79,28 @@ class GatewayTile extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.card,
+        title: const Text('Delete payment method?'),
+        content: Text('Remove ${gateway.name} from the payment options?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) onDelete();
   }
 }
