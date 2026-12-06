@@ -153,8 +153,8 @@ class _KpiCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          Text(
-            value,
+          _AnimatedValueText(
+            value: value,
             style: const TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.w700,
@@ -166,5 +166,82 @@ class _KpiCard extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+class _AnimatedValueText extends StatefulWidget {
+  const _AnimatedValueText({required this.value, required this.style});
+
+  final String value;
+  final TextStyle style;
+
+  @override
+  State<_AnimatedValueText> createState() => _AnimatedValueTextState();
+}
+
+class _AnimatedValueTextState extends State<_AnimatedValueText>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 850),
+  )..forward();
+
+  @override
+  void didUpdateWidget(covariant _AnimatedValueText oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.value != widget.value) {
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final progress = Curves.easeOutCubic.transform(_controller.value);
+        return Text(_formatValue(progress), style: widget.style);
+      },
+    );
+  }
+
+  String _formatValue(double progress) {
+    final value = widget.value;
+    if (value.contains('%')) {
+      final number = double.tryParse(value.replaceAll('%', '').trim()) ?? 0;
+      return '${(number * progress).toStringAsFixed(1)}%';
+    }
+    if (value.contains('/')) {
+      final parts = value.split('/');
+      final left = int.tryParse(parts.first.trim()) ?? 0;
+      final right = int.tryParse(parts.last.trim()) ?? 0;
+      return '${(left * progress).round()} / ${(right * progress).round()}';
+    }
+    final digits = value.replaceAll(RegExp(r'[^0-9]'), '');
+    final number = int.tryParse(digits) ?? 0;
+    if (number == 0) return value;
+    final current = (number * progress).round();
+    final formatted = _formatIndian(current);
+    return value.contains('\u09F3') ? '\u09F3$formatted' : formatted;
+  }
+
+  String _formatIndian(int number) {
+    final digits = number.toString();
+    if (digits.length <= 3) return digits;
+    final lastThree = digits.substring(digits.length - 3);
+    var remaining = digits.substring(0, digits.length - 3);
+    final groups = <String>[];
+    while (remaining.length > 2) {
+      groups.insert(0, remaining.substring(remaining.length - 2));
+      remaining = remaining.substring(0, remaining.length - 2);
+    }
+    if (remaining.isNotEmpty) groups.insert(0, remaining);
+    return '${groups.join(',')},$lastThree';
   }
 }
