@@ -14,11 +14,13 @@ class VelocityChartPainter extends CustomPainter {
     required this.rightPad,
     required this.topPad,
     required this.bottomPad,
+    this.progress = 1,
   });
 
   final AnalyticsDataset data;
   final int? hoveredIndex;
   final double leftPad, rightPad, topPad, bottomPad;
+  final double progress;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -32,11 +34,24 @@ class VelocityChartPainter extends CustomPainter {
     final tktPts = <Offset>[];
     for (int i = 0; i < count; i++) {
       final x = leftPad + (i * plotW) / (count - 1);
-      revPts.add(Offset(x, topPad + plotH * (1 - data.dailyRevenue[i] / 100000)));
+      revPts.add(
+        Offset(x, topPad + plotH * (1 - data.dailyRevenue[i] / 100000)),
+      );
       tktPts.add(Offset(x, topPad + plotH * (1 - data.dailyTickets[i] / 135)));
     }
 
-    _drawAreaAndLines(canvas, revPts, tktPts, topPad + plotH);
+    canvas.save();
+    canvas.clipRect(Rect.fromLTWH(leftPad, topPad, plotW * progress, plotH));
+    final animatedRevPts = _risePoints(revPts, topPad + plotH, progress);
+    final animatedTktPts = _risePoints(tktPts, topPad + plotH, progress);
+    _drawAreaAndLines(canvas, animatedRevPts, animatedTktPts, topPad + plotH);
+    _drawPointsAndXLabels(
+      canvas,
+      animatedRevPts,
+      animatedTktPts,
+      size.height - 16,
+    );
+    canvas.restore();
     if (hoveredIndex != null) {
       final x = revPts[hoveredIndex!].dx;
       _drawDashedLine(
@@ -48,7 +63,16 @@ class VelocityChartPainter extends CustomPainter {
           ..strokeWidth = 1,
       );
     }
-    _drawPointsAndXLabels(canvas, revPts, tktPts, size.height - 16);
+  }
+
+  List<Offset> _risePoints(List<Offset> points, double baseY, double progress) {
+    final rise = 1 - progress;
+    return points
+        .map(
+          (point) =>
+              Offset(point.dx, baseY - (baseY - point.dy) * (1 - rise * 0.55)),
+        )
+        .toList();
   }
 
   void _drawGridAndYAxis(Canvas canvas, Size size, double plotH) {
@@ -59,7 +83,12 @@ class VelocityChartPainter extends CustomPainter {
 
     for (int i = 0; i < labels.length; i++) {
       final y = topPad + (plotH * i / 3.4);
-      _drawDashedLine(canvas, Offset(leftPad, y), Offset(size.width - rightPad, y), gridPaint);
+      _drawDashedLine(
+        canvas,
+        Offset(leftPad, y),
+        Offset(size.width - rightPad, y),
+        gridPaint,
+      );
       final tp = TextPainter(
         text: TextSpan(
           text: labels[i],
@@ -71,7 +100,12 @@ class VelocityChartPainter extends CustomPainter {
     }
   }
 
-  void _drawAreaAndLines(Canvas canvas, List<Offset> revPts, List<Offset> tktPts, double baseY) {
+  void _drawAreaAndLines(
+    Canvas canvas,
+    List<Offset> revPts,
+    List<Offset> tktPts,
+    double baseY,
+  ) {
     final revPath = Path()..moveTo(revPts.first.dx, revPts.first.dy);
     for (final p in revPts.skip(1)) {
       revPath.lineTo(p.dx, p.dy);
@@ -87,7 +121,10 @@ class VelocityChartPainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [AppColors.blue.withValues(alpha: 0.34), AppColors.blue.withValues(alpha: 0.0)],
+          colors: [
+            AppColors.blue.withValues(alpha: 0.34),
+            AppColors.blue.withValues(alpha: 0.0),
+          ],
         ).createShader(Rect.fromLTRB(leftPad, topPad, revPts.last.dx, baseY)),
     );
     canvas.drawPath(
@@ -115,11 +152,28 @@ class VelocityChartPainter extends CustomPainter {
     );
   }
 
-  void _drawPointsAndXLabels(Canvas canvas, List<Offset> revPts, List<Offset> tktPts, double labelY) {
+  void _drawPointsAndXLabels(
+    Canvas canvas,
+    List<Offset> revPts,
+    List<Offset> tktPts,
+    double labelY,
+  ) {
     for (int i = 0; i < data.labels.length; i++) {
       final isHovered = hoveredIndex == i;
-      _paintDot(canvas, tktPts[i], isHovered ? 6.0 : 4.5, AppColors.amber, AppColors.card);
-      _paintDot(canvas, revPts[i], isHovered ? 7.5 : 6.0, AppColors.blue, AppColors.text);
+      _paintDot(
+        canvas,
+        tktPts[i],
+        isHovered ? 6.0 : 4.5,
+        AppColors.amber,
+        AppColors.card,
+      );
+      _paintDot(
+        canvas,
+        revPts[i],
+        isHovered ? 7.5 : 6.0,
+        AppColors.blue,
+        AppColors.text,
+      );
 
       final tp = TextPainter(
         text: TextSpan(
@@ -168,5 +222,7 @@ class VelocityChartPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant VelocityChartPainter old) =>
-      old.data != data || old.hoveredIndex != hoveredIndex;
+      old.data != data ||
+      old.hoveredIndex != hoveredIndex ||
+      old.progress != progress;
 }

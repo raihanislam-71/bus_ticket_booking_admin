@@ -69,10 +69,27 @@ class _ChartHeader extends StatelessWidget {
         ),
         Row(
           mainAxisSize: MainAxisSize.min,
-          children: const [
-            _SeriesLegend(color: AppColors.blue, label: 'Revenue (\u09F3)'),
-            SizedBox(width: 16),
-            _SeriesLegend(color: AppColors.amber, label: 'Tickets'),
+          children: [
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: 1),
+              duration: const Duration(milliseconds: 650),
+              curve: Curves.easeOutCubic,
+              builder: (context, value, child) => Transform.translate(
+                offset: Offset(-18 * (1 - value), 0),
+                child: Opacity(opacity: value, child: child),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _SeriesLegend(
+                    color: AppColors.blue,
+                    label: 'Revenue (\u09F3)',
+                  ),
+                  SizedBox(width: 16),
+                  _SeriesLegend(color: AppColors.amber, label: 'Tickets'),
+                ],
+              ),
+            ),
           ],
         ),
       ],
@@ -113,7 +130,7 @@ class _SeriesLegend extends StatelessWidget {
   }
 }
 
-class _InteractiveVelocityChart extends StatelessWidget {
+class _InteractiveVelocityChart extends StatefulWidget {
   const _InteractiveVelocityChart({
     required this.data,
     required this.hoveredIndex,
@@ -124,6 +141,32 @@ class _InteractiveVelocityChart extends StatelessWidget {
   final int? hoveredIndex;
   final ValueChanged<int?> onHover;
 
+  @override
+  State<_InteractiveVelocityChart> createState() =>
+      _InteractiveVelocityChartState();
+}
+
+class _InteractiveVelocityChartState extends State<_InteractiveVelocityChart>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..forward();
+
+  @override
+  void didUpdateWidget(covariant _InteractiveVelocityChart oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.data != widget.data) {
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
   static const double _leftPad = 52;
   static const double _rightPad = 18;
   static const double _topPad = 18;
@@ -131,7 +174,7 @@ class _InteractiveVelocityChart extends StatelessWidget {
 
   int _nearestIndex(Offset pos, Size size) {
     final plotW = size.width - _leftPad - _rightPad;
-    final count = data.labels.length;
+    final count = widget.data.labels.length;
     if (plotW <= 0 || count <= 1) return 0;
     final step = plotW / (count - 1);
     return ((pos.dx - _leftPad) / step).round().clamp(0, count - 1);
@@ -146,28 +189,36 @@ class _InteractiveVelocityChart extends StatelessWidget {
         builder: (context, constraints) {
           final size = Size(constraints.maxWidth, 245);
           return MouseRegion(
-            onHover: (e) => onHover(_nearestIndex(e.localPosition, size)),
-            onExit: (_) => onHover(null),
+            onHover: (e) =>
+                widget.onHover(_nearestIndex(e.localPosition, size)),
+            onExit: (_) => widget.onHover(null),
             child: GestureDetector(
-              onTapDown: (d) => onHover(_nearestIndex(d.localPosition, size)),
+              onTapDown: (d) =>
+                  widget.onHover(_nearestIndex(d.localPosition, size)),
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  CustomPaint(
-                    size: size,
-                    painter: VelocityChartPainter(
-                      data: data,
-                      hoveredIndex: hoveredIndex,
-                      leftPad: _leftPad,
-                      rightPad: _rightPad,
-                      topPad: _topPad,
-                      bottomPad: _bottomPad,
+                  AnimatedBuilder(
+                    animation: _controller,
+                    builder: (context, _) => CustomPaint(
+                      size: size,
+                      painter: VelocityChartPainter(
+                        data: widget.data,
+                        hoveredIndex: widget.hoveredIndex,
+                        leftPad: _leftPad,
+                        rightPad: _rightPad,
+                        topPad: _topPad,
+                        bottomPad: _bottomPad,
+                        progress: Curves.easeOutCubic.transform(
+                          _controller.value,
+                        ),
+                      ),
                     ),
                   ),
-                  if (hoveredIndex != null)
+                  if (widget.hoveredIndex != null)
                     VelocityChartTooltip(
-                      data: data,
-                      index: hoveredIndex!,
+                      data: widget.data,
+                      index: widget.hoveredIndex!,
                       chartWidth: size.width,
                       leftPad: _leftPad,
                       rightPad: _rightPad,
