@@ -62,41 +62,13 @@ class _MfsWalletCardState extends State<MfsWalletCard> {
                         color: AppColors.text,
                       ),
                     ),
-                    Text(
-                      w.shareSummary,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: w.enabled ? AppColors.amber : AppColors.muted,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
                   ],
                 ),
               ),
-              InkWell(
-                onTap: widget.onToggle,
-                borderRadius: BorderRadius.circular(999),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: w.enabled
-                        ? AppColors.green.withValues(alpha: 0.15)
-                        : AppColors.raised,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    w.enabled ? 'Enabled' : 'Paused',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                      color: w.enabled ? AppColors.green : AppColors.muted,
-                    ),
-                  ),
-                ),
+              Switch(
+                value: w.enabled,
+                onChanged: (_) => widget.onToggle(),
+                activeColor: AppColors.green,
               ),
             ],
           ),
@@ -186,8 +158,17 @@ class _MfsWalletCardState extends State<MfsWalletCard> {
     fillColor: AppColors.surface,
     isDense: true,
     contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: AppColors.outlineVariant)),
-    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: AppColors.outlineVariant)),
-    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: AppColors.blue)),
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(8),
+      borderSide: const BorderSide(color: AppColors.outlineVariant),
+    ),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(8),
+      borderSide: const BorderSide(color: AppColors.outlineVariant),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(8),
+      borderSide: const BorderSide(color: AppColors.blue),
+    ),
   );
 }

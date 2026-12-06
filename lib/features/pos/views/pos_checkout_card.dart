@@ -79,10 +79,14 @@ class PosCheckoutCard extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Payment Method',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.text),
+                    const Expanded(
+                      child: Text(
+                        'Payment Method',
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.text),
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                       decoration: BoxDecoration(
