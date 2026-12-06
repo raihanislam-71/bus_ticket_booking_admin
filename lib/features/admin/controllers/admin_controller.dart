@@ -1,157 +1,182 @@
 // ignore_for_file: deprecated_member_use
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 
+import '../../../core/services/admin_auth_service.dart';
+import '../../../core/services/admin_firestore_service.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../analytics/controllers/analytics_controller.dart';
+import '../../counter_admins/controllers/counter_admins_controller.dart';
+import '../../coupons/controllers/coupons_controller.dart';
+import '../../payments/controllers/payments_controller.dart';
 import '../models/bus_model.dart';
 
 class AdminController extends GetxController {
+  final AdminAuthService _authService = AdminAuthService();
+  final AdminFirestoreService _firestore = AdminFirestoreService();
+
+  bool isDarkMode = true;
+  bool isLoggedIn = false;
+  bool isMainAdmin = true;
+  bool isLoadingData = false;
+  String currentAdminName = 'Raihan Islam';
+  String currentAdminRole = 'Main Admin';
+  String currentAdminInitials = 'MA';
   String page = 'analytics';
   String bookingFilter = 'All';
   String busModelFilter = 'All';
   String routeFilter = 'All Routes';
   String search = '';
-  String selectedBus = 'Rai Bus Premier AC';
+  String selectedBus = '';
   String paymentMethod = 'Cash (Counter)';
+  String travelDate = AdminFirestoreService.formatTravelDate(DateTime.now());
   final Set<int> selectedSeats = {};
-  final List<BusModel> buses = [
-    BusModel(
-      name: 'Rai Bus Premier AC',
-      route: 'Dhaka \u2192 Chittagong',
-      distance: '410 km',
-      departure: '08:00 AM',
-      arrival: '02:30 PM',
-      fare: 750,
-      originalFare: 900,
-      seats: 32,
-      booked: 5,
-      coachClass: 'AC',
-      columns: 4,
-      lastRowSeats: 4,
-      bookedSeatNumbers: {6, 12, 18, 24, 30},
-    ),
-    BusModel(
-      name: 'Rai Bus Royal AC',
-      route: "Dhaka \u2192 Cox's Bazar",
-      distance: '390 km',
-      departure: '09:30 PM',
-      arrival: '06:00 AM',
-      fare: 950,
-      originalFare: 1150,
-      seats: 33,
-      booked: 9,
-      coachClass: 'AC Sleeper',
-      columns: 3,
-      lastRowSeats: 3,
-      bookedSeatNumbers: {2, 5, 8, 11, 14, 19, 22, 27, 31},
-    ),
-    BusModel(
-      name: 'Rai Bus Executive AC',
-      route: 'Dhaka \u2192 Sylhet',
-      distance: '245 km',
-      departure: '10:00 AM',
-      arrival: '04:00 PM',
-      fare: 850,
-      originalFare: 1000,
-      seats: 32,
-      booked: 10,
-      coachClass: 'AC',
-      columns: 4,
-      lastRowSeats: 4,
-      bookedSeatNumbers: {1, 3, 4, 7, 10, 15, 20, 25, 28, 32},
-    ),
-  ];
-  final List<Map<String, String>> bookings = [
-    {
-      'id': 'RB1796240336058000',
-      'bus': 'Rai Bus Premier AC',
-      'name': 'Raihan Islam',
-      'phone': '01721693176',
-      'seat': '1',
-      'route': 'Dhaka \u2192 Chittagong',
-      'fare': '\u09F3750',
-      'method': 'bKash',
-      'status': 'Confirmed',
-    },
-    {
-      'id': 'RB1796240336058019',
-      'bus': 'Rai Bus Premier AC',
-      'name': 'Sadia Rahman',
-      'phone': '01711902233',
-      'seat': '6',
-      'route': 'Dhaka \u2192 Chittagong',
-      'fare': '\u09F3750',
-      'method': 'bKash',
-      'status': 'Pending',
-    },
-    {
-      'id': 'RB1796240336058089',
-      'bus': 'Rai Bus Royal AC',
-      'name': 'Tanvir Ahmed',
-      'phone': '01819442100',
-      'seat': '14',
-      'route': "Dhaka \u2192 Cox's Bazar",
-      'fare': '\u09F3950',
-      'method': 'Card Payment',
-      'status': 'Pending',
-    },
-    {
-      'id': 'RB1796240336058114',
-      'bus': 'Rai Bus Royal AC',
-      'name': 'Farhana Karim',
-      'phone': '01911223344',
-      'seat': '8',
-      'route': "Dhaka \u2192 Cox's Bazar",
-      'fare': '\u09F3950',
-      'method': 'Rocket',
-      'status': 'Confirmed',
-    },
-    {
-      'id': 'RB1796240336058042',
-      'bus': 'Rai Bus Sleeper',
-      'name': 'Nusrat Jahan',
-      'phone': '01755889911',
-      'seat': '4',
-      'route': 'Dhaka \u2192 Chittagong',
-      'fare': '\u09F31,250',
-      'method': 'Nagad',
-      'status': 'Confirmed',
-    },
-    {
-      'id': 'RB1796240336058155',
-      'bus': 'Rai Bus Sleeper',
-      'name': 'Mehedi Hasan',
-      'phone': '01612334455',
-      'seat': '5',
-      'route': 'Dhaka \u2192 Chittagong',
-      'fare': '\u09F31,250',
-      'method': 'bKash',
-      'status': 'Confirmed',
-    },
-  ];
+
+  final List<BusModel> buses = [];
+  final List<Map<String, String>> bookings = [];
+  final List<Map<String, dynamic>> rawBookings = [];
+  Map<String, Set<int>> _seatsByBusId = {};
+
+  StreamSubscription<List<BusModel>>? _busesSub;
+  StreamSubscription<Map<String, Set<int>>>? _seatsSub;
+  StreamSubscription<List<Map<String, dynamic>>>? _bookingsSub;
+
+  @override
+  void onClose() {
+    _cancelStreams();
+    super.onClose();
+  }
+
+  void _startStreams() {
+    _cancelStreams();
+    isLoadingData = true;
+    _busesSub = _firestore.watchBuses().listen((items) {
+      buses..clear()..addAll(items);
+      _applyBookedSeats();
+      if (buses.isNotEmpty && !buses.any((b) => b.name == selectedBus)) {
+        selectedBus = buses.first.name;
+      }
+      isLoadingData = false;
+      _syncAnalytics();
+      update();
+    }, onError: (e) => debugPrint('Buses stream error: $e'));
+
+    _seatsSub = _firestore.watchTripSeatsForDate(travelDate).listen((map) {
+      _seatsByBusId = map;
+      _applyBookedSeats();
+      update();
+    }, onError: (e) => debugPrint('Trip seats stream error: $e'));
+
+    _bookingsSub = _firestore.watchBookings().listen((docs) {
+      rawBookings..clear()..addAll(docs);
+      bookings..clear()..addAll(docs.map(AdminFirestoreService.mapBookingRow));
+      _syncAnalytics();
+      update();
+    }, onError: (e) => debugPrint('Bookings stream error: $e'));
+
+    if (Get.isRegistered<CouponsController>()) {
+      Get.find<CouponsController>().startSync();
+    }
+    if (Get.isRegistered<PaymentsController>()) {
+      Get.find<PaymentsController>().loadFromFirestore();
+    }
+    if (Get.isRegistered<CounterAdminsController>() && isMainAdmin) {
+      Get.find<CounterAdminsController>().startSync();
+    }
+  }
+
+  void _cancelStreams() {
+    _busesSub?.cancel();
+    _seatsSub?.cancel();
+    _bookingsSub?.cancel();
+  }
+
+  void _applyBookedSeats() {
+    for (final bus in buses) {
+      final seats = _seatsByBusId[bus.id] ?? const <int>{};
+      bus.bookedSeatNumbers..clear()..addAll(seats);
+      bus.booked = seats.length;
+    }
+  }
+
+  void _syncAnalytics() {
+    if (Get.isRegistered<AnalyticsController>()) {
+      Get.find<AnalyticsController>().recompute(buses: buses, bookings: rawBookings);
+    }
+  }
 
   void go(String next) {
+    if (next == 'counter_admins' && !isMainAdmin) return;
     page = next;
     update();
   }
 
-  void filterBookings(String value) {
-    bookingFilter = value;
+  Future<String?> signIn(String email, String password) async {
+    if (Get.testMode) {
+      final clean = email.trim().toLowerCase();
+      if (Get.isRegistered<CounterAdminsController>()) {
+        final match = Get.find<CounterAdminsController>().admins.where(
+          (a) => a.email.toLowerCase() == clean && a.password == password && a.isActive,
+        );
+        if (match.isNotEmpty) {
+          final isMain = match.first.id == 'test_main';
+          isLoggedIn = true;
+          isMainAdmin = isMain;
+          currentAdminName = match.first.counterName;
+          currentAdminRole = isMain ? 'Main Admin' : 'Sub Admin';
+          currentAdminInitials = isMain ? 'MA' : 'SA';
+          page = 'analytics';
+          update();
+          return null;
+        }
+      }
+      return 'Invalid email or password.';
+    }
+    try {
+      final result = await _authService.signIn(email, password);
+      isLoggedIn = true;
+      isMainAdmin = result.isMainAdmin;
+      currentAdminName = result.name;
+      currentAdminRole = result.role;
+      currentAdminInitials = result.initials;
+      page = 'analytics';
+      _startStreams();
+      update();
+      return null;
+    } on FormatException catch (e) {
+      return e.message;
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  Future<void> logout() async {
+    _cancelStreams();
+    if (!Get.testMode) {
+      if (Get.isRegistered<CouponsController>()) Get.find<CouponsController>().stopSync();
+      if (Get.isRegistered<CounterAdminsController>()) Get.find<CounterAdminsController>().stopSync();
+      await _authService.signOut();
+    }
+    isLoggedIn = false;
+    buses.clear();
+    bookings.clear();
+    rawBookings.clear();
+    page = 'analytics';
     update();
   }
 
-  void filterBusModel(String value) {
-    busModelFilter = value;
+  void toggleTheme() {
+    isDarkMode = !isDarkMode;
+    Get.changeTheme(isDarkMode ? AppTheme.dark : AppTheme.light);
     update();
   }
 
-  void filterRoutes(String value) {
-    routeFilter = value;
-    update();
-  }
-
-  void setSearch(String value) {
-    search = value.toLowerCase();
-    update();
-  }
+  void filterBookings(String value) { bookingFilter = value; update(); }
+  void filterBusModel(String value) { busModelFilter = value; update(); }
+  void filterRoutes(String value) { routeFilter = value; update(); }
+  void setSearch(String value) { search = value.toLowerCase(); update(); }
 
   void selectBus(BusModel bus) {
     selectedBus = bus.name;
@@ -159,8 +184,8 @@ class AdminController extends GetxController {
     update();
   }
 
-  void removeBus(BusModel bus) {
-    buses.remove(bus);
+  Future<void> removeBus(BusModel bus) async {
+    await _firestore.deleteBus(bus.id);
     if (selectedBus == bus.name) {
       selectedBus = buses.isEmpty ? '' : buses.first.name;
       selectedSeats.clear();
@@ -169,90 +194,58 @@ class AdminController extends GetxController {
   }
 
   void toggleSeat(int seat) {
-    selectedSeats.contains(seat)
-        ? selectedSeats.remove(seat)
-        : selectedSeats.add(seat);
+    selectedSeats.contains(seat) ? selectedSeats.remove(seat) : selectedSeats.add(seat);
     update();
   }
 
-  void toggleFleetSeat(BusModel bus, int seat) {
-    if (bus.bookedSeatNumbers.contains(seat)) {
-      bus.bookedSeatNumbers.remove(seat);
-    } else {
-      bus.bookedSeatNumbers.add(seat);
-    }
-    bus.booked = bus.bookedSeatNumbers.length;
-    update();
+  Future<void> toggleFleetSeat(BusModel bus, int seat) async {
+    final nextSeats = Set<int>.from(bus.bookedSeatNumbers);
+    nextSeats.contains(seat) ? nextSeats.remove(seat) : nextSeats.add(seat);
+    await _firestore.setTripSeats(busId: bus.id, travelDate: travelDate, bookedSeats: nextSeats);
   }
 
-  void addBus(
-    String name,
-    String route,
-    int fare,
-    int seats, {
-    String coachClass = 'AC',
-    List<String> features = const [],
-    String boardingPoint = '',
-    String dropoffPoint = '',
-    String departure = '08:00 AM',
-    String arrival = '',
-    String distance = '',
-    int? originalFare,
-    int? discountAmount,
-    int columns = 4,
-    int lastRowSeats = 4,
-  }) {
-    buses.add(
-      BusModel(
-        name: name,
-        route: route,
-        departure: departure,
-        arrival: arrival,
-        distance: distance,
-        fare: fare,
-        originalFare: originalFare,
-        discountAmount: discountAmount,
-        seats: seats,
-        coachClass: coachClass,
-        features: features,
-        boardingPoint: boardingPoint,
-        dropoffPoint: dropoffPoint,
-        columns: columns,
-        lastRowSeats: lastRowSeats,
-      ),
+  Future<void> addBus(
+    String name, String route, int fare, int seats, {
+    String coachClass = 'AC', List<String> features = const [],
+    String boardingPoint = '', String dropoffPoint = '',
+    String departure = '08:00 AM', String arrival = '', String distance = '',
+    int? originalFare, int? discountAmount, int columns = 4, int lastRowSeats = 4,
+  }) async {
+    final bus = BusModel(
+      name: name, route: route, departure: departure, arrival: arrival,
+      distance: distance, fare: fare, originalFare: originalFare,
+      discountAmount: discountAmount, seats: seats, coachClass: coachClass,
+      features: features, boardingPoint: boardingPoint, dropoffPoint: dropoffPoint,
+      columns: columns, lastRowSeats: lastRowSeats,
     );
+    if (Get.testMode) {
+      buses.add(bus);
+    } else {
+      await _firestore.addBus(bus);
+    }
     selectedBus = name;
     page = 'fleet';
     update();
   }
 
-  void approve(Map<String, String> booking) {
-    booking['status'] = 'Confirmed';
-    update();
+  Future<void> approve(Map<String, String> booking) async {
+    final id = booking['id'] ?? '';
+    if (id.isNotEmpty) await _firestore.updateBookingStatus(id, 'confirmed');
   }
 
-  void toggleBookingStatus(Map<String, String> booking) {
-    booking['status'] = booking['status'] == 'Pending'
-        ? 'Confirmed'
-        : 'Pending';
-    update();
+  Future<void> toggleBookingStatus(Map<String, String> booking) async {
+    final id = booking['id'] ?? '';
+    if (id.isEmpty) return;
+    await _firestore.updateBookingStatus(id, booking['status'] == 'Pending' ? 'confirmed' : 'pending');
   }
 
-  void addBooking(String name, String phone, String method) {
-    final bus = buses.firstWhere((b) => b.name == selectedBus);
-    bookings.insert(0, {
-      'id': 'RB${DateTime.now().millisecondsSinceEpoch}',
-      'bus': bus.name,
-      'name': name,
-      'phone': phone,
-      'seat': selectedSeats.join(', '),
-      'route': bus.route,
-      'fare': '\u09F3${bus.fare * selectedSeats.length}',
-      'method': method,
-      'status': 'Confirmed',
-    });
-    bus.bookedSeatNumbers.addAll(selectedSeats);
-    bus.booked = bus.bookedSeatNumbers.length;
+  Future<void> addBooking(String name, String phone, String method) async {
+    if (buses.isEmpty || selectedSeats.isEmpty) return;
+    final bus = buses.firstWhere((b) => b.name == selectedBus, orElse: () => buses.first);
+    await _firestore.createPosBooking(
+      bus: bus, travelDate: travelDate, seats: selectedSeats.toList()..sort(),
+      passengerName: name, passengerPhone: phone, paymentMethod: method,
+    );
     selectedSeats.clear();
     update();
   }

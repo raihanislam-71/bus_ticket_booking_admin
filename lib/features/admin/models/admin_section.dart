@@ -1,11 +1,18 @@
-﻿// ignore_for_file: deprecated_member_use
+// ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
 
 class AdminSection {
-  const AdminSection(this.label, this.icon, this.page);
+  const AdminSection(
+    this.label,
+    this.icon,
+    this.page, {
+    this.mainAdminOnly = false,
+  });
+
   final String label;
   final IconData icon;
   final String page;
+  final bool mainAdminOnly;
 }
 
 const adminSections = [
@@ -17,4 +24,10 @@ const adminSections = [
   AdminSection('Payments', Icons.account_balance_wallet_outlined, 'payments'),
   AdminSection('Coupons', Icons.local_activity_outlined, 'coupons'),
   AdminSection('Reviews & Support', Icons.star_outline, 'reviews'),
+  AdminSection(
+    'Counter Admins',
+    Icons.admin_panel_settings_outlined,
+    'counter_admins',
+    mainAdminOnly: true,
+  ),
 ];
