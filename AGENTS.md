@@ -1,5 +1,5 @@
 MVC Architecture
-GetX + GetBuilder Use
+GetX: Use GetBuilder (with IDs) by default; Obx strictly for small reactive widgets.
 Code Quality: Maintain custom coding style and use beginner-friendly widgets instead of complex/advanced ones
 Centralized Assets & Config: Centralized Colors, Theme, TextStyle, Assets,API endpoints  and firebase endpoint
 Responsive Design: Responsive Web
