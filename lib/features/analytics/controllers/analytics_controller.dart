@@ -1,9 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:get/get.dart';
 
-import '../../../core/constants/app_colors.dart';
+import '../../../core/services/admin_config_firestore_service.dart';
 import '../../admin/models/bus_model.dart';
 import '../models/analytics_data.dart';
+import '../models/analytics_helpers.dart';
 
 class AnalyticsController extends GetxController {
   String selectedRange = '7d';
@@ -11,6 +12,8 @@ class AnalyticsController extends GetxController {
 
   List<BusModel> _buses = const [];
   List<Map<String, dynamic>> _bookings = const [];
+  double? _averageRating;
+  bool _ratingLoading = false;
 
   AnalyticsDataset _dataset = const AnalyticsDataset(
     revenue: '৳0',
@@ -30,11 +33,46 @@ class AnalyticsController extends GetxController {
   void recompute({
     required List<BusModel> buses,
     required List<Map<String, dynamic>> bookings,
+    double? averageRating,
   }) {
     _buses = buses;
     _bookings = bookings;
+    if (averageRating != null) _averageRating = averageRating;
     _buildMetrics();
     update();
+    if (averageRating == null &&
+        !Get.testMode &&
+        !_ratingLoading &&
+        buses.isNotEmpty) {
+      _refreshAverageRating();
+    }
+  }
+
+  Future<void> _refreshAverageRating() async {
+    _ratingLoading = true;
+    try {
+      final service = AdminConfigFirestoreService();
+      double sum = 0;
+      int count = 0;
+      for (final bus in _buses) {
+        if (bus.id.isEmpty) continue;
+        final reviews = await service.fetchBusReviews(bus.id);
+        for (final r in reviews) {
+          final rating = (r['rating'] as num?)?.toDouble();
+          if (rating != null) {
+            sum += rating;
+            count++;
+          }
+        }
+      }
+      _averageRating = count > 0 ? sum / count : 0.0;
+      _buildMetrics();
+      update();
+    } catch (_) {
+      // Keep existing rating if review fetch fails.
+    } finally {
+      _ratingLoading = false;
+    }
   }
 
   void setRange(String range) {
@@ -57,18 +95,40 @@ class AnalyticsController extends GetxController {
         : selectedRange == '30d'
         ? 30
         : 7;
-    final cutoff = DateTime.now().subtract(Duration(days: days));
-    final filtered = _bookings.where((b) {
-      if ((b['status'] as String?)?.toLowerCase() == 'cancelled') return false;
+    final now = DateTime.now();
+    final cutoff = now.subtract(Duration(days: days));
+    final prevCutoff = now.subtract(Duration(days: days * 2));
+
+    final activeBookings = _bookings.where(
+      (b) => (b['status'] as String?)?.toLowerCase() != 'cancelled',
+    );
+    final filtered = <Map<String, dynamic>>[];
+    int prevRev = 0;
+    int prevSeats = 0;
+
+    for (final b in activeBookings) {
       final ts = b['createdAt'];
-      if (ts is Timestamp) return ts.toDate().isAfter(cutoff);
-      return true;
-    }).toList();
+      if (ts is Timestamp) {
+        final dt = ts.toDate();
+        if (dt.isAfter(cutoff)) {
+          filtered.add(b);
+        } else if (dt.isAfter(prevCutoff)) {
+          prevRev += (b['totalAmount'] as num?)?.toInt() ?? 0;
+          prevSeats += b['seats'] is List ? (b['seats'] as List).length : 1;
+        }
+      } else {
+        filtered.add(b);
+      }
+    }
 
     int totalRev = 0;
     int totalSeats = 0;
     final methodTotals = <String, int>{};
     final routeStats = <String, Map<String, int>>{};
+    final bookedByBusId = <String, int>{};
+    final bookedByBusName = <String, int>{};
+    final busById = {for (final bus in _buses) if (bus.id.isNotEmpty) bus.id: bus};
+    final busByName = {for (final bus in _buses) bus.name: bus};
 
     for (final b in filtered) {
       final amount = (b['totalAmount'] as num?)?.toInt() ?? 0;
@@ -76,7 +136,12 @@ class AnalyticsController extends GetxController {
       totalRev += amount;
       totalSeats += seats;
 
-      final method = ((b['paymentMethod'] as String?) ?? 'Cash').trim();
+      final busId = (b['busId'] as String?) ?? '';
+      final busName = (b['busName'] as String?) ?? '';
+      if (busId.isNotEmpty) bookedByBusId[busId] = (bookedByBusId[busId] ?? 0) + seats;
+      if (busName.isNotEmpty) bookedByBusName[busName] = (bookedByBusName[busName] ?? 0) + seats;
+
+      final method = normalizePaymentMethod(b['paymentMethod'] as String?);
       methodTotals[method] = (methodTotals[method] ?? 0) + 1;
 
       final route = (b['route'] as String?) ?? 'Other';
@@ -84,19 +149,20 @@ class AnalyticsController extends GetxController {
         route,
         () => {'ac': 0, 'sleeper': 0, 'nonAc': 0, 'counter': 0},
       );
-      if ((b['source'] as String?) == 'counter_pos') {
-        bucket['counter'] = (bucket['counter'] ?? 0) + seats;
-      } else {
-        bucket['ac'] = (bucket['ac'] ?? 0) + seats;
-      }
+      final tier = resolveCorridorTier(b, busById[busId] ?? busByName[busName]);
+      bucket[tier] = (bucket[tier] ?? 0) + seats;
     }
 
     final activeBuses = _buses.where((b) => b.isActive).length;
     final totalCap = _buses.fold<int>(0, (s, b) => s + b.seats);
-    final totalBooked = _buses.fold<int>(0, (s, b) => s + b.booked);
+    final totalBooked = _buses.fold<int>(0, (s, b) {
+      final count = b.booked > 0
+          ? b.booked
+          : (bookedByBusId[b.id] ?? bookedByBusName[b.name] ?? 0);
+      return s + count.clamp(0, b.seats);
+    });
     final occ = totalCap > 0 ? (totalBooked * 100 / totalCap) : 0.0;
 
-    final now = DateTime.now();
     final labels = <String>[];
     final dailyRev = List<int>.filled(7, 0);
     final dailyTix = List<int>.filled(7, 0);
@@ -116,6 +182,14 @@ class AnalyticsController extends GetxController {
       }
     }
 
+    final revBadge = computeGrowthBadge(totalRev, prevRev);
+    final tixBadge = computeGrowthBadge(totalSeats, prevSeats);
+    final occBadge = totalCap == 0
+        ? ('0.0%', true)
+        : prevSeats > 0
+        ? computeGrowthBadge(totalSeats, prevSeats)
+        : ('$totalBooked/$totalCap', true);
+
     _dataset = AnalyticsDataset(
       revenue: '৳$totalRev',
       tickets: '$totalSeats',
@@ -124,45 +198,21 @@ class AnalyticsController extends GetxController {
       labels: labels,
       dailyRevenue: dailyRev,
       dailyTickets: dailyTix,
+      revenueBadge: revBadge.$1,
+      revenueBadgePositive: revBadge.$2,
+      ticketsBadge: tixBadge.$1,
+      ticketsBadgePositive: tixBadge.$2,
+      occupancyBadge: occBadge.$1,
+      occupancyBadgePositive: occBadge.$2,
+      ratingBadge: (_averageRating ?? 0.0).toStringAsFixed(1),
     );
 
-    final palette = [
-      AppColors.blue,
-      AppColors.amber,
-      AppColors.green,
-      AppColors.outline,
-      AppColors.blueLight,
-      AppColors.burntOrange,
-    ];
-    final totalMethods = methodTotals.values.fold<int>(0, (a, b) => a + b);
-    var colorIdx = 0;
-    paymentChannels = methodTotals.entries.map((e) {
-      final pct = totalMethods > 0 ? (e.value * 100 / totalMethods).round() : 0;
-      return PaymentChannelItem(
-        e.key,
-        pct,
-        palette[colorIdx++ % palette.length],
-      );
-    }).toList();
-
-    corridors = routeStats.entries.take(5).map((e) {
-      final short = e.key.replaceAll('→', '→').split(' ').take(3).join(' ');
-      return CorridorVolumeItem(
-        code: short,
-        ac: e.value['ac'] ?? 0,
-        sleeper: e.value['sleeper'] ?? 0,
-        nonAc: e.value['nonAc'] ?? 0,
-        counter: e.value['counter'] ?? 0,
-      );
-    }).toList();
-
-    utilization = _buses.take(5).map((b) {
-      final pct = b.seats > 0 ? (b.booked * 100 / b.seats).round() : 0;
-      return CoachUtilizationItem(
-        b.name,
-        pct,
-        pct >= 70 ? AppColors.green : AppColors.blue,
-      );
-    }).toList();
+    paymentChannels = buildPaymentChannels(methodTotals);
+    corridors = buildCorridors(routeStats);
+    utilization = buildCoachUtilization(
+      _buses,
+      fallbackByBusId: bookedByBusId,
+      fallbackByBusName: bookedByBusName,
+    );
   }
 }

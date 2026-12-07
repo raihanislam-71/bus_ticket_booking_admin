@@ -12,6 +12,13 @@ class AnalyticsDataset {
     required this.labels,
     required this.dailyRevenue,
     required this.dailyTickets,
+    this.revenueBadge = '0.0%',
+    this.revenueBadgePositive = true,
+    this.ticketsBadge = '0.0%',
+    this.ticketsBadgePositive = true,
+    this.occupancyBadge = '0.0%',
+    this.occupancyBadgePositive = true,
+    this.ratingBadge = '0.0',
   });
 
   final String revenue;
@@ -21,6 +28,13 @@ class AnalyticsDataset {
   final List<String> labels;
   final List<int> dailyRevenue;
   final List<int> dailyTickets;
+  final String revenueBadge;
+  final bool revenueBadgePositive;
+  final String ticketsBadge;
+  final bool ticketsBadgePositive;
+  final String occupancyBadge;
+  final bool occupancyBadgePositive;
+  final String ratingBadge;
 }
 
 class PaymentChannelItem {

@@ -15,25 +15,31 @@ class AnalyticsKpiRow extends StatelessWidget {
       _KpiCard(
         label: 'Total Revenue',
         value: data.revenue,
-        badgeText: '+14.2%',
-        badgeColor: AppColors.green,
+        badgeText: data.revenueBadge,
+        badgeColor: data.revenueBadgePositive
+            ? AppColors.green
+            : AppColors.burntOrange,
       ),
       _KpiCard(
         label: 'Tickets Booked',
         value: data.tickets,
-        badgeText: '+9.8%',
-        badgeColor: AppColors.green,
+        badgeText: data.ticketsBadge,
+        badgeColor: data.ticketsBadgePositive
+            ? AppColors.green
+            : AppColors.burntOrange,
       ),
       _KpiCard(
         label: 'Seat Occupancy',
         value: data.occupancy,
-        badgeText: '+3.1%',
-        badgeColor: AppColors.green,
+        badgeText: data.occupancyBadge,
+        badgeColor: data.occupancyBadgePositive
+            ? AppColors.green
+            : AppColors.burntOrange,
       ),
       _KpiCard(
         label: 'Active Coaches',
         value: data.activeCoaches,
-        badgeText: '4.8',
+        badgeText: data.ratingBadge,
         badgeColor: AppColors.amber,
         badgeIcon: Icons.star,
       ),
