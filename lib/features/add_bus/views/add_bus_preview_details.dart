@@ -48,19 +48,30 @@ class AddBusPreviewDetails extends StatelessWidget {
                     flex: 4,
                     child: Column(
                       children: [
+                        if (_durPart(durDist, 0).isNotEmpty)
+                          Text(
+                            _durPart(durDist, 0),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.text,
+                            ),
+                          ),
                         const Icon(
                           Icons.arrow_right_alt,
                           size: 22,
                           color: AppColors.blue,
                         ),
-                        Text(
-                          durDist,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 10,
-                            color: AppColors.muted,
+                        if (_durPart(durDist, 1).isNotEmpty)
+                          Text(
+                            _durPart(durDist, 1),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 10,
+                              color: AppColors.muted,
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -82,7 +93,10 @@ class AddBusPreviewDetails extends StatelessWidget {
         const SizedBox(height: 8),
         _PreviewPointBox(label: 'Drop-off:', value: dropoff),
         const SizedBox(height: 8),
-        _PreviewPointBox(label: 'Stops:', value: stops),
+        _PreviewPointBox(
+          label: 'Stops:',
+          value: stops.trim().isEmpty ? 'Direct (No stops)' : stops,
+        ),
         const SizedBox(height: 14),
         const Text(
           'Bus features',
@@ -125,6 +139,11 @@ class AddBusPreviewDetails extends StatelessWidget {
 
 String _timeAt(String value, int index) {
   final parts = value.split('→').map((part) => part.trim()).toList();
+  return index < parts.length ? parts[index] : '';
+}
+
+String _durPart(String value, int index) {
+  final parts = value.split('·').map((part) => part.trim()).toList();
   return index < parts.length ? parts[index] : '';
 }
 
