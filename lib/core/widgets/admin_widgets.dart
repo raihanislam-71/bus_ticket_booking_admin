@@ -1,5 +1,6 @@
-﻿// ignore_for_file: deprecated_member_use
+// ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 import '../constants/app_colors.dart';
 
@@ -107,6 +108,30 @@ class SectionTitle extends StatelessWidget {
         ),
         ?trailing,
       ],
+    ),
+  );
+}
+
+void showAdminSnackbar(
+  String title,
+  String message, {
+  bool isError = false,
+}) {
+  final accent = isError ? AppColors.burntOrange : AppColors.green;
+  Get.snackbar(
+    title,
+    message,
+    snackPosition: SnackPosition.TOP,
+    maxWidth: 460,
+    margin: const EdgeInsets.all(16),
+    borderRadius: 10,
+    backgroundColor: AppColors.card,
+    colorText: AppColors.text,
+    borderColor: accent,
+    borderWidth: 1.2,
+    icon: Icon(
+      isError ? Icons.error_outline : Icons.check_circle_outline,
+      color: accent,
     ),
   );
 }

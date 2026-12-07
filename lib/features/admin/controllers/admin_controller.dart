@@ -66,12 +66,14 @@ class AdminController extends GetxController {
     _seatsSub = _firestore.watchTripSeatsForDate(travelDate).listen((map) {
       _seatsByBusId = map;
       _applyBookedSeats();
+      _syncAnalytics();
       update();
     }, onError: (e) => debugPrint('Trip seats stream error: $e'));
 
     _bookingsSub = _firestore.watchBookings().listen((docs) {
       rawBookings..clear()..addAll(docs);
       bookings..clear()..addAll(docs.map(AdminFirestoreService.mapBookingRow));
+      _applyBookedSeats();
       _syncAnalytics();
       update();
     }, onError: (e) => debugPrint('Bookings stream error: $e'));
@@ -95,7 +97,21 @@ class AdminController extends GetxController {
 
   void _applyBookedSeats() {
     for (final bus in buses) {
-      final seats = _seatsByBusId[bus.id] ?? const <int>{};
+      final seats = Set<int>.from(_seatsByBusId[bus.id] ?? const <int>{});
+      if (seats.isEmpty) {
+        for (final b in rawBookings) {
+          if ((b['status'] as String?)?.toLowerCase() == 'cancelled') continue;
+          final bBusId = (b['busId'] as String?) ?? '';
+          final bBusName = (b['busName'] as String?) ?? '';
+          if ((bBusId.isNotEmpty && bBusId == bus.id) ||
+              (bBusName.isNotEmpty && bBusName == bus.name)) {
+            final rawSeats = b['seats'];
+            if (rawSeats is List) {
+              seats.addAll(rawSeats.whereType<num>().map((n) => n.toInt()));
+            }
+          }
+        }
+      }
       bus.bookedSeatNumbers..clear()..addAll(seats);
       bus.booked = seats.length;
     }
@@ -208,15 +224,16 @@ class AdminController extends GetxController {
     String name, String route, int fare, int seats, {
     String coachClass = 'AC', List<String> features = const [],
     String boardingPoint = '', String dropoffPoint = '',
-    String departure = '08:00 AM', String arrival = '', String distance = '',
+    String departure = '08:00 AM', String arrival = '', String duration = '', String distance = '',
     int? originalFare, int? discountAmount, int columns = 4, int lastRowSeats = 4,
+    String imageUrl = '',
   }) async {
     final bus = BusModel(
       name: name, route: route, departure: departure, arrival: arrival,
-      distance: distance, fare: fare, originalFare: originalFare,
+      duration: duration, distance: distance, fare: fare, originalFare: originalFare,
       discountAmount: discountAmount, seats: seats, coachClass: coachClass,
       features: features, boardingPoint: boardingPoint, dropoffPoint: dropoffPoint,
-      columns: columns, lastRowSeats: lastRowSeats,
+      columns: columns, lastRowSeats: lastRowSeats, imageUrl: imageUrl,
     );
     if (Get.testMode) {
       buses.add(bus);

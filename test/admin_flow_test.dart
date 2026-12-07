@@ -46,23 +46,9 @@ void main() {
     await tester.tap(find.text('AC').last);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(1), '750');
-    await tester.tap(find.byType(TextField).at(3));
+    await tester.enterText(find.byType(TextField).at(3), 'Dhaka');
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.descendant(of: find.byType(Dialog), matching: find.byType(TextField)),
-      'Dhaka',
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Dhaka').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(TextField).at(4));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.descendant(of: find.byType(Dialog), matching: find.byType(TextField)),
-      'Chattogram',
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Chattogram').last);
+    await tester.enterText(find.byType(TextField).at(4), 'Chattogram');
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('4').last);
     await tester.tap(find.text('4').last);
