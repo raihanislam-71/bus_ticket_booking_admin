@@ -6,16 +6,20 @@ import '../../../core/constants/app_colors.dart';
 class AddBusForm extends StatelessWidget {
   const AddBusForm({
     super.key,
+    required this.imageSection,
     required this.identityFields,
     required this.routeFields,
     required this.layoutSection,
     required this.onPublish,
+    this.isPublishing = false,
   });
 
+  final Widget imageSection;
   final Widget identityFields;
   final Widget routeFields;
   final Widget layoutSection;
   final VoidCallback onPublish;
+  final bool isPublishing;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -28,6 +32,8 @@ class AddBusForm extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        imageSection,
+        const Divider(height: 32, color: AppColors.outlineVariant),
         identityFields,
         const Divider(height: 32, color: AppColors.outlineVariant),
         routeFields,
@@ -37,9 +43,17 @@ class AddBusForm extends StatelessWidget {
         Align(
           alignment: Alignment.centerRight,
           child: FilledButton.icon(
-            onPressed: onPublish,
-            icon: const Icon(Icons.publish, size: 18),
-            label: const Text('Create & Publish Bus'),
+            onPressed: isPublishing ? null : onPublish,
+            icon: isPublishing
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.publish, size: 18),
+            label: Text(
+              isPublishing ? 'Uploading & Publishing...' : 'Create & Publish Bus',
+            ),
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.blue,
               foregroundColor: AppColors.text,
