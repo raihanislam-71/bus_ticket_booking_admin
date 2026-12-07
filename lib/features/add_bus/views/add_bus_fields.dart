@@ -1,5 +1,6 @@
 // ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/constants/app_colors.dart';
 
@@ -10,12 +11,16 @@ class StitchInputField extends StatelessWidget {
     required this.controller,
     required this.onChanged,
     this.number = false,
+    this.hintText,
+    this.suffix,
   });
 
   final String label;
   final TextEditingController controller;
   final VoidCallback onChanged;
   final bool number;
+  final String? hintText;
+  final Widget? suffix;
 
   @override
   Widget build(BuildContext context) {
@@ -35,11 +40,17 @@ class StitchInputField extends StatelessWidget {
           controller: controller,
           onChanged: (_) => onChanged(),
           keyboardType: number ? TextInputType.number : null,
+          inputFormatters: number
+              ? [FilteringTextInputFormatter.digitsOnly]
+              : null,
           style: const TextStyle(fontSize: 14, color: AppColors.text),
           decoration: InputDecoration(
             filled: true,
             fillColor: AppColors.surface,
             isDense: true,
+            hintText: hintText,
+            hintStyle: const TextStyle(fontSize: 12, color: AppColors.muted),
+            suffixIcon: suffix,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 14,
               vertical: 12,

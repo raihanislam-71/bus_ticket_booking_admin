@@ -1,7 +1,56 @@
 // ignore_for_file: deprecated_member_use
 import 'package:get/get.dart';
 
+import '../../../core/widgets/admin_widgets.dart';
 import '../../admin/controllers/admin_controller.dart';
+
+int fitSeatCount(int seats, int columns, int lastRow) {
+  final maxRows = ((52 - lastRow) / columns).floor();
+  final fullRows = ((seats - lastRow) / columns).round().clamp(4, maxRows);
+  return fullRows * columns + lastRow;
+}
+
+String joinNonEmpty(String first, String second, String separator) =>
+    [first.trim(), second.trim()].where((v) => v.isNotEmpty).join(separator);
+
+String formatDuration(String raw) {
+  final text = raw.trim();
+  if (text.isEmpty) return '';
+  if (RegExp(r'[hm]', caseSensitive: false).hasMatch(text)) return text;
+  if (text.contains(':')) {
+    final p = text.split(':');
+    final h = int.tryParse(p[0].trim()) ?? 0;
+    final m = p.length > 1 ? (int.tryParse(p[1].trim()) ?? 0) : 0;
+    return '${h}h ${m.toString().padLeft(2, '0')}m';
+  }
+  final hoursInt = int.tryParse(text);
+  if (hoursInt != null) return '${hoursInt}h 00m';
+  final hoursDec = double.tryParse(text);
+  if (hoursDec != null) {
+    final h = hoursDec.floor();
+    final m = ((hoursDec - h) * 60).round();
+    return '${h}h ${m.toString().padLeft(2, '0')}m';
+  }
+  return text;
+}
+
+String formatDistance(String raw) {
+  final text = raw.trim();
+  if (text.isEmpty) return '';
+  if (text.toLowerCase().contains('km')) return text;
+  return '$text km';
+}
+
+String formatTimeWithPeriod(String raw, String period) {
+  final text = raw.trim();
+  if (text.isEmpty) return '';
+  if (RegExp(r'\b(am|pm)\b', caseSensitive: false).hasMatch(text)) {
+    return text.toUpperCase();
+  }
+  final normalized = text.replaceAll('.', ':');
+  final formatted = normalized.contains(':') ? normalized : '$normalized:00';
+  return '$formatted $period';
+}
 
 void publishBus({
   required String name,
@@ -19,6 +68,7 @@ void publishBus({
   required List<String> features,
   required String boardingPoint,
   required String dropoffPoint,
+  String imageUrl = '',
 }) {
   final enteredFare = int.tryParse(fare.trim());
   if (name.trim().isEmpty ||
@@ -30,9 +80,10 @@ void publishBus({
       seats <= 0 ||
       ![3, 4].contains(columns) ||
       lastRowSeats <= 0) {
-    Get.snackbar(
+    showAdminSnackbar(
       'Complete required fields',
       'Complete the bus details, fare and seat layout before publishing.',
+      isError: true,
     );
     return;
   }
@@ -58,6 +109,7 @@ void publishBus({
         ? times.first
         : '08:00 AM',
     arrival: times.length > 1 ? times[1] : '',
+    duration: parts.isNotEmpty ? parts.first : '',
     distance: parts.length > 1 ? parts[1] : '',
     originalFare: discountAmount != null && discountAmount > 0
         ? originalPrice
@@ -67,6 +119,7 @@ void publishBus({
         : null,
     columns: columns,
     lastRowSeats: lastRowSeats,
+    imageUrl: imageUrl,
   );
-  Get.snackbar('Bus published', '${name.trim()} was added to the fleet.');
+  showAdminSnackbar('Bus published', '${name.trim()} was added to the fleet.');
 }

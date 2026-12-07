@@ -35,16 +35,19 @@ class AddBusLayoutSection extends StatelessWidget {
         : columns == 4
         ? [4, 5]
         : <int>[];
+    final effectiveLast = lastRowSeats > 0
+        ? lastRowSeats
+        : (columns == 3 ? 3 : 4);
     final minSeats = columns == 3
-        ? 15
+        ? 12 + effectiveLast
         : columns == 4
-        ? 20
-        : 16;
+        ? 16 + effectiveLast
+        : 20;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          '3. Bus Features & Seat Layout',
+          '3. Bus Features',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w600,
@@ -101,6 +104,15 @@ class AddBusLayoutSection extends StatelessWidget {
             ),
           ],
         ),
+        const Divider(height: 28, color: AppColors.outlineVariant),
+        const Text(
+          '4. Seat Selection',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            color: AppColors.text,
+          ),
+        ),
         const SizedBox(height: 14),
         Container(
           width: double.infinity,
@@ -144,9 +156,12 @@ class AddBusLayoutSection extends StatelessWidget {
                     active: seats > 0,
                     onTap: () => onSeatsChanged(
                       seats == 0
-                          ? 16
+                          ? minSeats
                           : seats < 52
-                          ? (seats + (columns > 0 ? columns : 1)).clamp(16, 52)
+                          ? (seats + (columns > 0 ? columns : 4)).clamp(
+                              minSeats,
+                              52,
+                            )
                           : 52,
                     ),
                   ),
