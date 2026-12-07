@@ -1,7 +1,7 @@
 // ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
+import '../../../core/widgets/admin_widgets.dart';
 import '../../admin/controllers/admin_controller.dart';
 
 class PosReceipt {
@@ -19,9 +19,18 @@ PosReceipt? issueCounterTicket(
   if (name.text.trim().isEmpty ||
       phone.text.trim().isEmpty ||
       controller.selectedSeats.isEmpty) {
-    Get.snackbar(
+    showAdminSnackbar(
       'Complete ticket details',
       'Add passenger name, phone, and at least one seat.',
+      isError: true,
+    );
+    return null;
+  }
+  if (phone.text.trim().length != 11) {
+    showAdminSnackbar(
+      'Invalid phone number',
+      'Phone number must be exactly 11 digits.',
+      isError: true,
     );
     return null;
   }

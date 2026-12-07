@@ -1,5 +1,6 @@
 // ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../admin/controllers/admin_controller.dart';
@@ -184,17 +185,27 @@ class PosCheckoutCard extends StatelessWidget {
       const SizedBox(height: 6),
       TextField(
         controller: ctrl,
-        keyboardType: phone ? TextInputType.phone : null,
+        keyboardType: phone ? TextInputType.number : null,
+        inputFormatters: phone
+            ? [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(11),
+              ]
+            : null,
+        maxLength: phone ? 11 : null,
         style: const TextStyle(fontSize: 14, color: AppColors.text),
-        decoration: _deco(),
+        decoration: _deco(hint: phone ? '11-digit number' : null),
       ),
     ],
   );
 
-  InputDecoration _deco() => InputDecoration(
+  InputDecoration _deco({String? hint}) => InputDecoration(
     filled: true,
     fillColor: AppColors.surface,
     isDense: true,
+    counterText: '',
+    hintText: hint,
+    hintStyle: const TextStyle(fontSize: 12, color: AppColors.muted),
     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
     border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: AppColors.outlineVariant)),
     enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: AppColors.outlineVariant)),
