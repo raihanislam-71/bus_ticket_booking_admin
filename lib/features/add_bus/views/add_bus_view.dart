@@ -1,12 +1,18 @@
 // ignore_for_file: deprecated_member_use
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:image_picker/image_picker.dart';
 
+import '../../../core/services/cloudinary_service.dart';
+import '../../../core/widgets/admin_widgets.dart';
 import '../../admin/controllers/admin_controller.dart';
 import 'add_bus_actions.dart';
 import 'add_bus_form.dart';
 import 'add_bus_form_sections.dart';
 import 'add_bus_header.dart';
+import 'add_bus_image_picker.dart';
 import 'add_bus_layout_bar.dart';
 import 'add_bus_preview_card.dart';
 
@@ -32,44 +38,48 @@ class _AddBusViewState extends State<AddBusView> {
   final _stops = TextEditingController();
   final _features = <String>{};
   String? _coachClass;
-  int _seats = 0, _columns = 0, _lastRowSeats = 0;
+  String _depPeriod = 'AM';
+  String _arrPeriod = 'AM';
+  int _seats = 0, _targetSeats = 0, _columns = 0, _lastRowSeats = 0;
+  Uint8List? _imageBytes;
+  String _imageFileName = '';
+  bool _isPublishing = false;
 
   @override
   void dispose() {
-    for (final controller in [
-      _name,
-      _fare,
-      _from,
-      _to,
-      _departure,
-      _arrival,
-      _duration,
-      _distance,
-      _discount,
-      _boarding,
-      _dropoff,
-      _stops,
+    for (final c in [
+      _name, _fare, _from, _to, _departure, _arrival,
+      _duration, _distance, _discount, _boarding, _dropoff, _stops,
     ]) {
-      controller.dispose();
+      c.dispose();
     }
     super.dispose();
   }
 
   void _refresh() => setState(() {});
+
+  Future<void> _pickImage() async {
+    final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (picked == null) return;
+    final raw = await picked.readAsBytes();
+    final compressed = CloudinaryService.compressImageBytes(raw);
+    if (!mounted) return;
+    setState(() {
+      _imageBytes = compressed;
+      _imageFileName = picked.name;
+    });
+  }
+
   void _onColumnsChanged(int columns) {
     setState(() {
       _columns = columns;
       _lastRowSeats = columns == 3 ? 3 : 4;
-      if (_seats > 0) {
-        _seats = _fitSeatCount(_seats, columns, _lastRowSeats);
+      if (_targetSeats > 0) {
+        _seats = fitSeatCount(_targetSeats, columns, _lastRowSeats);
       }
     });
   }
-  int _fitSeatCount(int seats, int columns, int lastRow) {
-    final maxRows = ((52 - lastRow) / columns).floor();
-    final fullRows = ((seats - lastRow) / columns).ceil().clamp(4, maxRows);
-    return fullRows * columns + lastRow;
-  }
+
   String get _previewFare {
     final original = int.tryParse(_fare.text.trim());
     final discount = int.tryParse(_discount.text.trim());
@@ -79,16 +89,11 @@ class _AddBusViewState extends State<AddBusView> {
     return _fare.text;
   }
 
-  String _joinFields(String first, String second, String separator) =>
-      [first.trim(), second.trim()]
-          .where((value) => value.isNotEmpty)
-          .join(separator);
-
   void _changeLastRow(int value) {
     setState(() {
       _lastRowSeats = value;
-      if (_seats > 0 && _columns > 0) {
-        _seats = _fitSeatCount(_seats, _columns, value);
+      if (_targetSeats > 0 && _columns > 0) {
+        _seats = fitSeatCount(_targetSeats, _columns, value);
       }
     });
   }
@@ -110,12 +115,21 @@ class _AddBusViewState extends State<AddBusView> {
             discount: _discount.text,
             fromCity: _from.text,
             toCity: _to.text,
-            depArr: _joinFields(_departure.text, _arrival.text, ' → '),
-            durDist: _joinFields(_duration.text, _distance.text, ' · '),
+            depArr: joinNonEmpty(
+              formatTimeWithPeriod(_departure.text, _depPeriod),
+              formatTimeWithPeriod(_arrival.text, _arrPeriod),
+              ' → ',
+            ),
+            durDist:
+                '${formatDuration(_duration.text)} · ${formatDistance(_distance.text)}',
             boarding: _boarding.text,
             dropoff: _dropoff.text,
-            stops: _stops.text,
+            stops: _stops.text.trim().replaceAll(RegExp(r'\s*→\s*$'), ''),
             features: _features.toList(),
+            seats: _seats,
+            columns: _columns,
+            lastRowSeats: _lastRowSeats,
+            imageBytes: _imageBytes,
           );
           if (constraints.maxWidth < 940) {
             return Column(
@@ -136,6 +150,17 @@ class _AddBusViewState extends State<AddBusView> {
   );
 
   Widget _buildForm() => AddBusForm(
+    isPublishing: _isPublishing,
+    imageSection: AddBusImagePicker(
+      imageBytes: _imageBytes,
+      fileName: _imageFileName,
+      isUploading: _isPublishing,
+      onPick: _pickImage,
+      onClear: () => setState(() {
+        _imageBytes = null;
+        _imageFileName = '';
+      }),
+    ),
     identityFields: AddBusIdentityFields(
       name: _name,
       fare: _fare,
@@ -154,21 +179,25 @@ class _AddBusViewState extends State<AddBusView> {
       boarding: _boarding,
       dropoff: _dropoff,
       stops: _stops,
+      depPeriod: _depPeriod,
+      arrPeriod: _arrPeriod,
+      onDepPeriodChanged: (v) => setState(() => _depPeriod = v),
+      onArrPeriodChanged: (v) => setState(() => _arrPeriod = v),
       onChanged: _refresh,
     ),
     layoutSection: AddBusLayoutSection(
       activeFeatures: _features,
-      onToggleFeature: (feature) => setState(
-        () => _features.contains(feature)
-            ? _features.remove(feature)
-            : _features.add(feature),
+      onToggleFeature: (f) => setState(
+        () => _features.contains(f) ? _features.remove(f) : _features.add(f),
       ),
       seats: _seats,
-      onSeatsChanged: (value) => setState(
-        () => _seats = _columns > 0 && _lastRowSeats > 0
-            ? _fitSeatCount(value, _columns, _lastRowSeats)
-            : value,
-      ),
+      onSeatsChanged: (v) => setState(() {
+        final next = _columns > 0 && _lastRowSeats > 0
+            ? fitSeatCount(v, _columns, _lastRowSeats)
+            : v.clamp(0, 52);
+        _seats = next;
+        _targetSeats = next;
+      }),
       columns: _columns,
       onColumnsChanged: _onColumnsChanged,
       lastRowSeats: _lastRowSeats,
@@ -177,21 +206,45 @@ class _AddBusViewState extends State<AddBusView> {
     onPublish: _publish,
   );
 
-  void _publish() => publishBus(
-    name: _name.text,
-    from: _from.text,
-    to: _to.text,
-    fare: _fare.text,
-    originalFare: _fare.text,
-    discount: _discount.text,
-    depArr: _joinFields(_departure.text, _arrival.text, ' → '),
-    durDist: _joinFields(_duration.text, _distance.text, ' · '),
-    seats: _seats,
-    columns: _columns,
-    lastRowSeats: _lastRowSeats,
-    coachClass: _coachClass ?? '',
-    features: _features.toList(),
-    boardingPoint: _boarding.text,
-    dropoffPoint: _dropoff.text,
-  );
+  Future<void> _publish() async {
+    String imageUrl = '';
+    if (_imageBytes != null && !Get.testMode) {
+      setState(() => _isPublishing = true);
+      try {
+        imageUrl = await CloudinaryService().uploadBusImage(
+          _imageBytes!,
+          fileName: _imageFileName.isEmpty ? 'bus_coach.jpg' : _imageFileName,
+        );
+      } catch (e) {
+        if (mounted) setState(() => _isPublishing = false);
+        final msg = e is FormatException ? e.message : e.toString();
+        showAdminSnackbar('Image upload failed', msg, isError: true);
+        return;
+      }
+      if (mounted) setState(() => _isPublishing = false);
+    }
+    publishBus(
+      name: _name.text,
+      from: _from.text,
+      to: _to.text,
+      fare: _fare.text,
+      originalFare: _fare.text,
+      discount: _discount.text,
+      depArr: joinNonEmpty(
+        formatTimeWithPeriod(_departure.text, _depPeriod),
+        formatTimeWithPeriod(_arrival.text, _arrPeriod),
+        ' → ',
+      ),
+      durDist:
+          '${formatDuration(_duration.text)} · ${formatDistance(_distance.text)}',
+      seats: _seats,
+      columns: _columns,
+      lastRowSeats: _lastRowSeats,
+      coachClass: _coachClass ?? '',
+      features: _features.toList(),
+      boardingPoint: _boarding.text,
+      dropoffPoint: _dropoff.text,
+      imageUrl: imageUrl,
+    );
+  }
 }
