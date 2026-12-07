@@ -22,6 +22,7 @@ class BusModel {
     this.columns = 4,
     this.lastRowSeats = 4,
     this.isActive = true,
+    this.imageUrl = '',
     Set<int>? bookedSeatNumbers,
   }) : bookedSeatNumbers =
            bookedSeatNumbers ??
@@ -46,6 +47,7 @@ class BusModel {
   final int columns;
   final int lastRowSeats;
   final bool isActive;
+  final String imageUrl;
   final Set<int> bookedSeatNumbers;
 
   int get effectiveColumns => columns == 3 ? 3 : 4;
@@ -92,6 +94,7 @@ class BusModel {
       columns: (data['columns'] as num?)?.toInt() ?? 4,
       lastRowSeats: (data['lastRowSeats'] as num?)?.toInt() ?? 4,
       isActive: (data['isActive'] as bool?) ?? true,
+      imageUrl: (data['imageUrl'] as String?) ?? '',
       bookedSeatNumbers: seatSet,
     );
   }
@@ -116,6 +119,7 @@ class BusModel {
     'columns': effectiveColumns,
     'lastRowSeats': effectiveLastRowSeats,
     'isActive': isActive,
+    if (imageUrl.isNotEmpty) 'imageUrl': imageUrl,
     if (isNew) 'rating': 4.8,
     if (isNew) 'reviewsCount': 0,
     if (isNew) 'createdAt': FieldValue.serverTimestamp(),

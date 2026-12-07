@@ -81,10 +81,10 @@ class _PaymentChannelsCardState extends State<PaymentChannelsCard>
                       ),
                     ),
                   ),
-                  const Column(
+                  Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
+                      const Text(
                         'Top Wallet',
                         style: TextStyle(
                           fontSize: 11,
@@ -92,10 +92,12 @@ class _PaymentChannelsCardState extends State<PaymentChannelsCard>
                           color: AppColors.muted,
                         ),
                       ),
-                      SizedBox(height: 2),
+                      const SizedBox(height: 2),
                       Text(
-                        'bKash 46%',
-                        style: TextStyle(
+                        channels.isEmpty
+                            ? 'No Data'
+                            : '${channels.first.name} ${channels.first.percent}%',
+                        style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
                           color: AppColors.text,
