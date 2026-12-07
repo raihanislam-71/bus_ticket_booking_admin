@@ -22,10 +22,25 @@ class CorridorBarsPainter extends CustomPainter {
     final plotH = size.height - topPad - bottomPad;
     if (plotW <= 0 || plotH <= 0) return;
 
-    final baseY = topPad + plotH;
-    _drawGrid(canvas, size, leftPad, rightPad, plotH, baseY);
+    final highest = items.isEmpty
+        ? 0
+        : items.map((e) => e.total).reduce(math.max);
+    final maxVal = highest <= 20
+        ? 20
+        : highest <= 50
+        ? 50
+        : highest <= 100
+        ? 100
+        : highest <= 250
+        ? 250
+        : ((highest / 100).ceil() * 100);
 
-    final slotW = plotW / items.length;
+    final baseY = topPad + plotH;
+    _drawGrid(canvas, size, leftPad, rightPad, plotH, baseY, maxVal);
+    if (items.isEmpty) return;
+
+    final slotCount = math.max(5, items.length);
+    final slotW = plotW / slotCount;
     final barW = math.min(58.0, slotW * 0.58);
 
     for (int i = 0; i < items.length; i++) {
@@ -41,7 +56,7 @@ class CorridorBarsPainter extends CustomPainter {
 
       double currentBottom = baseY;
       for (final seg in segments) {
-        final segH = (seg.$1 / 250) * plotH * progress;
+        final segH = (seg.$1 / maxVal) * plotH * progress;
         canvas.drawRect(
           Rect.fromLTWH(left, currentBottom - segH, barW, segH),
           Paint()..color = seg.$2,
@@ -75,14 +90,16 @@ class CorridorBarsPainter extends CustomPainter {
     double rightPad,
     double plotH,
     double baseY,
+    int maxVal,
   ) {
-    const ticks = [250, 200, 150, 100, 0];
+    final step = maxVal ~/ 4;
+    final ticks = [maxVal, step * 3, step * 2, step, 0];
     final dashPaint = Paint()
       ..color = AppColors.outlineVariant.withValues(alpha: 0.4)
       ..strokeWidth = 1;
 
     for (final t in ticks) {
-      final y = baseY - (t / 250) * plotH;
+      final y = baseY - (t / maxVal) * plotH;
       if (t == 0) {
         canvas.drawLine(
           Offset(leftPad, y),
@@ -127,5 +144,5 @@ class CorridorBarsPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CorridorBarsPainter old) =>
-      old.progress != progress;
+      old.progress != progress || old.items != items;
 }

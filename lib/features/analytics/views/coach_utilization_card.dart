@@ -22,7 +22,7 @@ class CoachUtilizationCard extends StatelessWidget {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        mainAxisAlignment: MainAxisAlignment.start,
         children: [
           const Column(
             crossAxisAlignment: CrossAxisAlignment.start,
