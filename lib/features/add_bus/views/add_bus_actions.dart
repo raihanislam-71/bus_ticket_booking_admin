@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../../core/widgets/admin_widgets.dart';
 import '../../admin/controllers/admin_controller.dart';
+import '../../admin/models/bus_model.dart';
 
 int fitSeatCount(int seats, int columns, int lastRow) {
   final maxRows = ((52 - lastRow) / columns).floor();
@@ -69,6 +70,11 @@ void publishBus({
   required String boardingPoint,
   required String dropoffPoint,
   String imageUrl = '',
+  int scheduleIntervalDays = 1,
+  String scheduleStartDate = '',
+  int advanceBookingDays = 15,
+  String? editingBusId,
+  bool isActive = true,
 }) {
   final enteredFare = int.tryParse(fare.trim());
   if (name.trim().isEmpty ||
@@ -96,7 +102,52 @@ void publishBus({
       originalPrice != null && discountAmount != null && discountAmount > 0
       ? (originalPrice - discountAmount).clamp(0, originalPrice)
       : fareValue;
-  Get.find<AdminController>().addBus(
+  final controller = Get.find<AdminController>();
+  final departure = times.isNotEmpty && times.first.isNotEmpty
+      ? times.first
+      : '08:00 AM';
+  final arrival = times.length > 1 ? times[1] : '';
+  final duration = parts.isNotEmpty ? parts.first : '';
+  final distance = parts.length > 1 ? parts[1] : '';
+  final origFare = discountAmount != null && discountAmount > 0
+      ? originalPrice
+      : null;
+  final disc = discountAmount != null && discountAmount > 0
+      ? discountAmount
+      : null;
+
+  if (editingBusId != null && editingBusId.isNotEmpty) {
+    controller.updateBusDetails(
+      BusModel(
+        id: editingBusId,
+        name: name.trim(),
+        route: '${from.trim()} \u2192 ${to.trim()}',
+        departure: departure,
+        arrival: arrival,
+        duration: duration,
+        distance: distance,
+        fare: fareToPublish,
+        originalFare: origFare,
+        discountAmount: disc,
+        seats: seats,
+        coachClass: coachClass,
+        features: features,
+        boardingPoint: boardingPoint.trim(),
+        dropoffPoint: dropoffPoint.trim(),
+        columns: columns,
+        lastRowSeats: lastRowSeats,
+        isActive: isActive,
+        imageUrl: imageUrl,
+        scheduleIntervalDays: scheduleIntervalDays,
+        scheduleStartDate: scheduleStartDate,
+        advanceBookingDays: advanceBookingDays,
+      ),
+    );
+    showAdminSnackbar('Bus updated', '${name.trim()} details were saved.');
+    return;
+  }
+
+  controller.addBus(
     name.trim(),
     '${from.trim()} \u2192 ${to.trim()}',
     fareToPublish,
@@ -105,21 +156,18 @@ void publishBus({
     features: features,
     boardingPoint: boardingPoint.trim(),
     dropoffPoint: dropoffPoint.trim(),
-    departure: times.isNotEmpty && times.first.isNotEmpty
-        ? times.first
-        : '08:00 AM',
-    arrival: times.length > 1 ? times[1] : '',
-    duration: parts.isNotEmpty ? parts.first : '',
-    distance: parts.length > 1 ? parts[1] : '',
-    originalFare: discountAmount != null && discountAmount > 0
-        ? originalPrice
-        : null,
-    discountAmount: discountAmount != null && discountAmount > 0
-        ? discountAmount
-        : null,
+    departure: departure,
+    arrival: arrival,
+    duration: duration,
+    distance: distance,
+    originalFare: origFare,
+    discountAmount: disc,
     columns: columns,
     lastRowSeats: lastRowSeats,
     imageUrl: imageUrl,
+    scheduleIntervalDays: scheduleIntervalDays,
+    scheduleStartDate: scheduleStartDate,
+    advanceBookingDays: advanceBookingDays,
   );
   showAdminSnackbar('Bus published', '${name.trim()} was added to the fleet.');
 }

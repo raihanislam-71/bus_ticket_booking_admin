@@ -9,17 +9,21 @@ class AddBusForm extends StatelessWidget {
     required this.imageSection,
     required this.identityFields,
     required this.routeFields,
+    required this.scheduleSection,
     required this.layoutSection,
     required this.onPublish,
     this.isPublishing = false,
+    this.isEditing = false,
   });
 
   final Widget imageSection;
   final Widget identityFields;
   final Widget routeFields;
+  final Widget scheduleSection;
   final Widget layoutSection;
   final VoidCallback onPublish;
   final bool isPublishing;
+  final bool isEditing;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -38,6 +42,8 @@ class AddBusForm extends StatelessWidget {
         const Divider(height: 32, color: AppColors.outlineVariant),
         routeFields,
         const Divider(height: 32, color: AppColors.outlineVariant),
+        scheduleSection,
+        const Divider(height: 32, color: AppColors.outlineVariant),
         layoutSection,
         const SizedBox(height: 20),
         Align(
@@ -52,7 +58,9 @@ class AddBusForm extends StatelessWidget {
                   )
                 : const Icon(Icons.publish, size: 18),
             label: Text(
-              isPublishing ? 'Uploading & Publishing...' : 'Create & Publish Bus',
+              isPublishing
+                  ? 'Uploading & Saving...'
+                  : (isEditing ? 'Save & Update Bus' : 'Create & Publish Bus'),
             ),
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.blue,

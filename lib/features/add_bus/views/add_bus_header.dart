@@ -4,29 +4,34 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 
 class AddBusHeader extends StatelessWidget {
-  const AddBusHeader({super.key, required this.onBack});
+  const AddBusHeader({
+    super.key,
+    required this.onBack,
+    this.isEditing = false,
+  });
 
   final VoidCallback onBack;
+  final bool isEditing;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 700;
-        const titleBlock = Column(
+        final titleBlock = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Add New Bus & Details',
-              style: TextStyle(
+              isEditing ? 'Edit Bus & Details' : 'Add New Bus & Details',
+              style: const TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.w700,
                 color: AppColors.text,
                 letterSpacing: -0.2,
               ),
             ),
-            SizedBox(height: 6),
-            Text(
+            const SizedBox(height: 6),
+            const Text(
               'Enter all coach specs, boarding/drop-off points, stops, features, and seat layout once \u2014 synced across every user app view.',
               style: TextStyle(fontSize: 14, color: AppColors.muted),
             ),
@@ -57,7 +62,7 @@ class AddBusHeader extends StatelessWidget {
         return Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            const Expanded(child: titleBlock),
+            Expanded(child: titleBlock),
             const SizedBox(width: 16),
             backBtn,
           ],

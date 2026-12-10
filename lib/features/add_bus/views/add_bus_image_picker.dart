@@ -9,6 +9,7 @@ class AddBusImagePicker extends StatelessWidget {
   const AddBusImagePicker({
     super.key,
     required this.imageBytes,
+    this.imageUrl = '',
     required this.fileName,
     required this.isUploading,
     required this.onPick,
@@ -16,6 +17,7 @@ class AddBusImagePicker extends StatelessWidget {
   });
 
   final Uint8List? imageBytes;
+  final String imageUrl;
   final String fileName;
   final bool isUploading;
   final VoidCallback onPick;
@@ -23,6 +25,7 @@ class AddBusImagePicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasImage = imageBytes != null || imageUrl.isNotEmpty;
     final kb = imageBytes == null
         ? ''
         : '${(imageBytes!.lengthInBytes / 1024).toStringAsFixed(0)} KB';
@@ -43,7 +46,7 @@ class AddBusImagePicker extends StatelessWidget {
           style: TextStyle(fontSize: 12, color: AppColors.muted),
         ),
         const SizedBox(height: 12),
-        if (imageBytes == null)
+        if (!hasImage)
           InkWell(
             onTap: isUploading ? null : onPick,
             borderRadius: BorderRadius.circular(10),
@@ -96,7 +99,16 @@ class AddBusImagePicker extends StatelessWidget {
                     width: 84,
                     height: 60,
                     color: AppColors.card,
-                    child: Image.memory(imageBytes!, fit: BoxFit.contain),
+                    child: imageBytes != null
+                        ? Image.memory(imageBytes!, fit: BoxFit.contain)
+                        : Image.network(
+                            imageUrl,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, _, _) => const Icon(
+                              Icons.broken_image_outlined,
+                              color: AppColors.muted,
+                            ),
+                          ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -105,7 +117,9 @@ class AddBusImagePicker extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        fileName.isEmpty ? 'bus_photo.jpg' : fileName,
+                        imageBytes == null
+                            ? 'Existing Bus Photo'
+                            : (fileName.isEmpty ? 'bus_photo.jpg' : fileName),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -118,7 +132,9 @@ class AddBusImagePicker extends StatelessWidget {
                       Text(
                         isUploading
                             ? 'Uploading compressed image ($kb)...'
-                            : 'Compressed ($kb) · Ready for Cloudinary',
+                            : (imageBytes == null
+                                  ? 'Saved in Cloudinary · Kept unless changed'
+                                  : 'Compressed ($kb) · Ready for Cloudinary'),
                         style: const TextStyle(
                           fontSize: 11,
                           color: AppColors.muted,

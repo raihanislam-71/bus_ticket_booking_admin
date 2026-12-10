@@ -96,43 +96,68 @@ class AddBusSeatPreview extends StatelessWidget {
     final rows = (mainSeats / cols).ceil();
     final totalCols = cols == 3 ? 4 : 5;
     final aisleIdx = cols == 3 ? 1 : 2;
-    int seatId = 1;
-    final rowWidgets = <Widget>[];
+    const gap = 6.0;
+    final seatHeight = cols == 3 ? 24.0 : 30.0;
 
-    for (int r = 0; r < rows; r++) {
-      final cells = <Widget>[];
-      for (int c = 0; c < totalCols; c++) {
-        if (c == aisleIdx || seatId > mainSeats) {
-          cells.add(const Expanded(child: SizedBox(height: 30)));
-        } else {
-          cells.add(Expanded(child: _seatTile(seatId++)));
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final slotWidth = (constraints.maxWidth - 4 * gap) / 5;
+        int seatId = 1;
+        final rowWidgets = <Widget>[];
+
+        for (int r = 0; r < rows; r++) {
+          final cells = <Widget>[];
+          for (int c = 0; c < totalCols; c++) {
+            if (c == aisleIdx || seatId > mainSeats) {
+              cells.add(SizedBox(width: slotWidth, height: seatHeight));
+            } else {
+              cells.add(
+                SizedBox(
+                  width: slotWidth,
+                  child: _seatTile(seatId++, height: seatHeight),
+                ),
+              );
+            }
+            if (c < totalCols - 1) cells.add(const SizedBox(width: gap));
+          }
+          rowWidgets.add(
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: cells),
+          );
+          rowWidgets.add(const SizedBox(height: gap));
         }
-        if (c < totalCols - 1) cells.add(const SizedBox(width: 6));
-      }
-      rowWidgets.add(Row(children: cells));
-      rowWidgets.add(const SizedBox(height: 6));
-    }
 
-    if (seatId <= seats) {
-      final lastCells = <Widget>[];
-      final fillAisle = lastRow == totalCols;
-      for (int c = 0; c < totalCols; c++) {
-        if ((!fillAisle && c == aisleIdx) || seatId > seats) {
-          lastCells.add(const Expanded(child: SizedBox(height: 30)));
-        } else {
-          lastCells.add(Expanded(child: _seatTile(seatId++)));
+        if (seatId <= seats) {
+          final lastCells = <Widget>[];
+          final fillAisle = lastRow == totalCols;
+          for (int c = 0; c < totalCols; c++) {
+            if ((!fillAisle && c == aisleIdx) || seatId > seats) {
+              lastCells.add(SizedBox(width: slotWidth, height: seatHeight));
+            } else {
+              lastCells.add(
+                SizedBox(
+                  width: slotWidth,
+                  child: _seatTile(seatId++, height: seatHeight),
+                ),
+              );
+            }
+            if (c < totalCols - 1) lastCells.add(const SizedBox(width: gap));
+          }
+          rowWidgets.add(
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: lastCells,
+            ),
+          );
         }
-        if (c < totalCols - 1) lastCells.add(const SizedBox(width: 6));
-      }
-      rowWidgets.add(Row(children: lastCells));
-    }
 
-    return Column(children: rowWidgets);
+        return Column(children: rowWidgets);
+      },
+    );
   }
 
-  Widget _seatTile(int id) {
+  Widget _seatTile(int id, {double height = 30}) {
     return Container(
-      height: 30,
+      height: height,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: AppColors.text,

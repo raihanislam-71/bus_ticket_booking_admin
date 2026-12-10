@@ -27,6 +27,7 @@ class AddBusPreviewCard extends StatelessWidget {
     required this.columns,
     required this.lastRowSeats,
     this.imageBytes,
+    this.imageUrl = '',
   });
 
   final String busName, coachClass, price, originalPrice, discount;
@@ -35,6 +36,7 @@ class AddBusPreviewCard extends StatelessWidget {
   final List<String> features;
   final int seats, columns, lastRowSeats;
   final Uint8List? imageBytes;
+  final String imageUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -116,14 +118,23 @@ class AddBusPreviewCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (imageBytes != null) ...[
+          if (imageBytes != null || imageUrl.isNotEmpty) ...[
             ClipRRect(
               borderRadius: BorderRadius.circular(10),
               child: Container(
                 width: double.infinity,
                 constraints: const BoxConstraints(maxHeight: 200),
                 color: AppColors.card,
-                child: Image.memory(imageBytes!, fit: BoxFit.contain),
+                child: imageBytes != null
+                    ? Image.memory(imageBytes!, fit: BoxFit.contain)
+                    : Image.network(
+                        imageUrl,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, _, _) => const Icon(
+                          Icons.broken_image_outlined,
+                          color: AppColors.muted,
+                        ),
+                      ),
               ),
             ),
             const SizedBox(height: 14),
