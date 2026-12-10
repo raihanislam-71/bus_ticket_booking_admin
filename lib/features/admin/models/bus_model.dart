@@ -1,6 +1,8 @@
 // ignore_for_file: deprecated_member_use
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../../core/utils/bus_schedule_helper.dart';
+
 class BusModel {
   BusModel({
     this.id = '',
@@ -23,6 +25,9 @@ class BusModel {
     this.lastRowSeats = 4,
     this.isActive = true,
     this.imageUrl = '',
+    this.scheduleIntervalDays = 1,
+    this.scheduleStartDate = '',
+    this.advanceBookingDays = 15,
     Set<int>? bookedSeatNumbers,
   }) : bookedSeatNumbers =
            bookedSeatNumbers ??
@@ -48,7 +53,53 @@ class BusModel {
   final int lastRowSeats;
   final bool isActive;
   final String imageUrl;
+  final int scheduleIntervalDays;
+  final String scheduleStartDate;
+  final int advanceBookingDays;
   final Set<int> bookedSeatNumbers;
+
+  String get scheduleLabel =>
+      scheduleIntervalDays <= 1 ? 'Daily' : 'Every $scheduleIntervalDays days';
+
+  ({String travelDate, DateTime departureAt})? nextDeparture([DateTime? now]) =>
+      BusScheduleHelper.nextDeparture(
+        intervalDays: scheduleIntervalDays,
+        startDateRaw: scheduleStartDate,
+        departureTime: departure,
+        now: now,
+      );
+
+  static int compareByNextDeparture(BusModel a, BusModel b, [DateTime? now]) {
+    final currentNow = now ?? DateTime.now();
+    final aDep = a.nextDeparture(currentNow)?.departureAt;
+    final bDep = b.nextDeparture(currentNow)?.departureAt;
+    if (aDep != null && bDep != null) return aDep.compareTo(bDep);
+    if (aDep != null) return -1;
+    if (bDep != null) return 1;
+    final aMin = BusScheduleHelper.parseTimeMinutes(a.departure) ?? 1440;
+    final bMin = BusScheduleHelper.parseTimeMinutes(b.departure) ?? 1440;
+    return aMin.compareTo(bMin);
+  }
+
+  String activeTripDate([DateTime? now]) =>
+      nextDeparture(now)?.travelDate ??
+      BusScheduleHelper.formatStorageDate(now ?? DateTime.now());
+
+  bool canIssueCounterTicket([DateTime? now]) =>
+      BusScheduleHelper.canIssueCounterTicket(
+        intervalDays: scheduleIntervalDays,
+        startDateRaw: scheduleStartDate,
+        departureTime: departure,
+        now: now,
+      );
+
+  String nextTripLabel([DateTime? now]) {
+    final next = nextDeparture(now);
+    if (next == null) return 'No upcoming departure scheduled';
+    final dateText = BusScheduleHelper.formatDisplayDate(next.departureAt);
+    final timeText = departure.isNotEmpty ? departure : 'Scheduled';
+    return 'Next Trip: $dateText \u00B7 $timeText';
+  }
 
   int get effectiveColumns => columns == 3 ? 3 : 4;
 
@@ -95,8 +146,34 @@ class BusModel {
       lastRowSeats: (data['lastRowSeats'] as num?)?.toInt() ?? 4,
       isActive: (data['isActive'] as bool?) ?? true,
       imageUrl: (data['imageUrl'] as String?) ?? '',
+      scheduleIntervalDays: (((data['scheduleIntervalDays'] ??
+                  data['intervalDays'] ??
+                  data['frequencyDays']) as num?)
+              ?.toInt() ??
+          1)
+          .clamp(1, 15),
+      scheduleStartDate: _parseStartDate(
+        data['scheduleStartDate'] ?? data['startDate'],
+      ),
+      advanceBookingDays: (((data['advanceBookingDays'] ??
+                  data['preBookDays']) as num?)
+              ?.toInt() ??
+          15)
+          .clamp(1, 15),
       bookedSeatNumbers: seatSet,
     );
+  }
+
+  static String _parseStartDate(dynamic raw) {
+    if (raw is Timestamp) {
+      final d = raw.toDate();
+      final y = d.year.toString().padLeft(4, '0');
+      final m = d.month.toString().padLeft(2, '0');
+      final day = d.day.toString().padLeft(2, '0');
+      return '$y-$m-$day';
+    }
+    if (raw is String) return raw.trim();
+    return '';
   }
 
   /// Serializes to Firestore using canonical fields expected by the User App.
@@ -119,7 +196,10 @@ class BusModel {
     'columns': effectiveColumns,
     'lastRowSeats': effectiveLastRowSeats,
     'isActive': isActive,
-    if (imageUrl.isNotEmpty) 'imageUrl': imageUrl,
+    'scheduleIntervalDays': scheduleIntervalDays,
+    if (scheduleStartDate.isNotEmpty) 'scheduleStartDate': scheduleStartDate,
+    'advanceBookingDays': advanceBookingDays,
+    if (imageUrl.isNotEmpty || !isNew) 'imageUrl': imageUrl,
     if (isNew) 'rating': 4.8,
     if (isNew) 'reviewsCount': 0,
     if (isNew) 'createdAt': FieldValue.serverTimestamp(),
