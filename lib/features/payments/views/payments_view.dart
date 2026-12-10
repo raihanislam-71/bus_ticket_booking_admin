@@ -18,6 +18,7 @@ class PaymentsView extends StatelessWidget {
       Get.put(PaymentsController());
     }
     return GetBuilder<PaymentsController>(
+      autoRemove: false,
       builder: (c) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -30,6 +30,7 @@ class _PaymentChannelsCardState extends State<PaymentChannelsCard>
 
   @override
   Widget build(BuildContext context) => GetBuilder<AnalyticsController>(
+    autoRemove: false,
     builder: (c) {
       final channels = c.paymentChannels;
       return Container(
@@ -93,15 +94,21 @@ class _PaymentChannelsCardState extends State<PaymentChannelsCard>
                         ),
                       ),
                       const SizedBox(height: 2),
-                      Text(
-                        channels.isEmpty
-                            ? 'No Data'
-                            : '${channels.first.name} ${channels.first.percent}%',
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.text,
-                          fontFeatures: [FontFeature.tabularFigures()],
+                      SizedBox(
+                        width: 118,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            channels.isEmpty
+                                ? 'No Data'
+                                : '${channels.first.name} ${channels.first.percent}%',
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.text,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
                         ),
                       ),
                     ],
