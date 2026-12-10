@@ -65,7 +65,9 @@ class BookingsDesktopTable extends StatelessWidget {
                       ),
                       DataCell(
                         Text(
-                          'Seat ${b['seat']}',
+                          (b['travelDate'] ?? '').isNotEmpty
+                              ? 'Seat ${b['seat']} \u00B7 ${b['travelDate']}'
+                              : 'Seat ${b['seat']}',
                           style: const TextStyle(
                             fontSize: 13,
                             color: AppColors.muted,

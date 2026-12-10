@@ -50,6 +50,18 @@ class PosCheckoutCard extends StatelessWidget {
                   color: AppColors.text,
                 ),
               ),
+              const SizedBox(height: 6),
+              Text(
+                bus.canIssueCounterTicket()
+                    ? 'Counter Cash Ticket (${bus.activeTripDate()}) \u00B7 Open within 12h of departure'
+                    : 'Locked: Opens 12h before departure (${bus.nextTripLabel()})',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: bus.canIssueCounterTicket()
+                      ? AppColors.green
+                      : AppColors.amber,
+                ),
+              ),
               const SizedBox(height: 16),
               LayoutBuilder(
                 builder: (context, constraints) {
@@ -112,26 +124,30 @@ class PosCheckoutCard extends StatelessWidget {
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Selected Seats',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.muted),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          sortedSeats.isEmpty ? 'None' : sortedSeats.join(', '),
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.text,
-                            fontFeatures: [FontFeature.tabularFigures()],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Selected Seats',
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.muted),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 4),
+                          Text(
+                            sortedSeats.isEmpty ? 'None' : sortedSeats.join(', '),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.text,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
+                    const SizedBox(width: 12),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
@@ -157,14 +173,19 @@ class PosCheckoutCard extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  onPressed: onIssue,
+                  onPressed: bus.canIssueCounterTicket() ? onIssue : null,
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.blue,
                     foregroundColor: AppColors.text,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
-                  child: const Text('Book & Issue Ticket', style: TextStyle(fontWeight: FontWeight.w500)),
+                  child: Text(
+                    bus.canIssueCounterTicket()
+                        ? 'Book & Issue Ticket'
+                        : 'Opens 12h Before Departure',
+                    style: const TextStyle(fontWeight: FontWeight.w500),
+                  ),
                 ),
               ),
             ],
@@ -194,7 +215,9 @@ class PosCheckoutCard extends StatelessWidget {
             : null,
         maxLength: phone ? 11 : null,
         style: const TextStyle(fontSize: 14, color: AppColors.text),
-        decoration: _deco(hint: phone ? '11-digit number' : null),
+        decoration: _deco(
+          hint: phone ? 'Enter mobile number' : 'Enter passenger name',
+        ),
       ),
     ],
   );
