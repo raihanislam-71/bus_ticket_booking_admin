@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 
 import '../../firebase_options.dart';
 import '../constants/firebase_endpoints.dart';
+import 'session_storage_service.dart';
 
 /// Handles Firebase Authentication and admin role records in `admins`.
 class AdminAuthService {
@@ -17,8 +18,7 @@ class AdminAuthService {
 
   /// Signs in an admin or active counter admin via Firebase Auth,
   /// then verifies their role and active status in `admins/{uid}`.
-  Future<({bool isMainAdmin, String name, String role, String initials})>
-  signIn(String email, String password) async {
+  Future<AdminSessionData> signIn(String email, String password) async {
     final cleanEmail = email.trim().toLowerCase();
     if (cleanEmail.isEmpty || password.isEmpty) {
       throw const FormatException('Enter both email and password.');
@@ -63,12 +63,50 @@ class AdminAuthService {
     }
     final isMain = data['role'] == 'main_admin';
     final name = (data['counterName'] as String?) ?? 'Admin';
-    return (
+    return AdminSessionData(
+      uid: uid,
+      email: (data['email'] as String?) ?? cleanEmail,
       isMainAdmin: isMain,
       name: name,
       role: isMain ? 'Main Admin' : 'Sub Admin',
       initials: isMain ? 'MA' : 'SA',
     );
+  }
+
+  /// Restores an already-authenticated Firebase user and verifies active status.
+  Future<AdminSessionData?> restoreSignedInAdmin({
+    AdminSessionData? fallback,
+  }) async {
+    final user = _auth.currentUser ??
+        await _auth.authStateChanges().first.timeout(
+              const Duration(seconds: 3),
+              onTimeout: () => null,
+            );
+    if (user == null) return null;
+
+    try {
+      final doc = await _adminsRef.doc(user.uid).get();
+      final data = doc.data();
+      if (!doc.exists || data == null || data['isActive'] == false) {
+        await _auth.signOut();
+        return null;
+      }
+      final isMain = data['role'] == 'main_admin';
+      final name = (data['counterName'] as String?) ?? 'Admin';
+      return AdminSessionData(
+        uid: user.uid,
+        email: (data['email'] as String?) ?? (user.email ?? ''),
+        isMainAdmin: isMain,
+        name: name,
+        role: isMain ? 'Main Admin' : 'Sub Admin',
+        initials: isMain ? 'MA' : 'SA',
+      );
+    } on FirebaseException {
+      if (fallback != null && fallback.uid == user.uid) {
+        return fallback;
+      }
+      return null;
+    }
   }
 
   /// Creates a counter admin in Firebase Auth using a secondary app instance

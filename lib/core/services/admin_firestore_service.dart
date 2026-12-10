@@ -42,6 +42,7 @@ class AdminFirestoreService {
       'phone': (d['passengerPhone'] as String?) ?? '',
       'seat': seatsList,
       'route': (d['route'] as String?) ?? '',
+      'travelDate': (d['travelDate'] as String?) ?? '',
       'fare': '$currency$amount',
       'method': (d['paymentMethod'] as String?) ?? 'Cash',
       'status': status,
@@ -57,6 +58,11 @@ class AdminFirestoreService {
   Future<String> addBus(BusModel bus) async {
     final ref = await _busesRef.add(bus.toFirestore(isNew: true));
     return ref.id;
+  }
+
+  Future<void> updateBus(BusModel bus) async {
+    if (bus.id.isEmpty) return;
+    await _busesRef.doc(bus.id).update(bus.toFirestore());
   }
 
   Future<void> deleteBus(String busId) async {
@@ -76,6 +82,28 @@ class AdminFirestoreService {
               final raw = data['bookedSeats'];
               if (busId.isNotEmpty && raw is List) {
                 result[busId] = raw
+                    .whereType<num>()
+                    .map((n) => n.toInt())
+                    .toSet();
+              }
+            }
+            return result;
+          });
+
+  /// Watches `trip_seats` from [fromDate] onward, keyed by `${busId}_$travelDate`.
+  Stream<Map<String, Set<int>>> watchUpcomingTripSeats(String fromDate) =>
+      _tripSeatsRef
+          .where('travelDate', isGreaterThanOrEqualTo: fromDate)
+          .snapshots()
+          .map((snap) {
+            final result = <String, Set<int>>{};
+            for (final doc in snap.docs) {
+              final data = doc.data();
+              final busId = (data['busId'] as String?) ?? '';
+              final date = (data['travelDate'] as String?) ?? '';
+              final raw = data['bookedSeats'];
+              if (busId.isNotEmpty && date.isNotEmpty && raw is List) {
+                result['${busId}_$date'] = raw
                     .whereType<num>()
                     .map((n) => n.toInt())
                     .toSet();
