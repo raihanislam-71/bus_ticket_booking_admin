@@ -19,6 +19,7 @@ class AnalyticsKpiRow extends StatelessWidget {
         badgeColor: data.revenueBadgePositive
             ? AppColors.green
             : AppColors.burntOrange,
+        comparisonText: data.comparisonLabel,
       ),
       _KpiCard(
         label: 'Tickets Booked',
@@ -27,6 +28,7 @@ class AnalyticsKpiRow extends StatelessWidget {
         badgeColor: data.ticketsBadgePositive
             ? AppColors.green
             : AppColors.burntOrange,
+        comparisonText: data.comparisonLabel,
       ),
       _KpiCard(
         label: 'Seat Occupancy',
@@ -49,32 +51,41 @@ class AnalyticsKpiRow extends StatelessWidget {
       builder: (context, constraints) {
         final w = constraints.maxWidth;
         if (w >= 1020) {
-          return Row(
-            children: [
-              for (int i = 0; i < cards.length; i++) ...[
-                Expanded(child: cards[i]),
-                if (i < cards.length - 1) const SizedBox(width: 16),
+          return IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (int i = 0; i < cards.length; i++) ...[
+                  Expanded(child: cards[i]),
+                  if (i < cards.length - 1) const SizedBox(width: 16),
+                ],
               ],
-            ],
+            ),
           );
         }
         if (w >= 540) {
           return Column(
             children: [
-              Row(
-                children: [
-                  Expanded(child: cards[0]),
-                  const SizedBox(width: 16),
-                  Expanded(child: cards[1]),
-                ],
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: cards[0]),
+                    const SizedBox(width: 16),
+                    Expanded(child: cards[1]),
+                  ],
+                ),
               ),
               const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(child: cards[2]),
-                  const SizedBox(width: 16),
-                  Expanded(child: cards[3]),
-                ],
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: cards[2]),
+                    const SizedBox(width: 16),
+                    Expanded(child: cards[3]),
+                  ],
+                ),
               ),
             ],
           );
@@ -99,6 +110,7 @@ class _KpiCard extends StatelessWidget {
     required this.badgeText,
     required this.badgeColor,
     this.badgeIcon,
+    this.comparisonText,
   });
 
   final String label;
@@ -106,6 +118,7 @@ class _KpiCard extends StatelessWidget {
   final String badgeText;
   final Color badgeColor;
   final IconData? badgeIcon;
+  final String? comparisonText;
 
   @override
   Widget build(BuildContext context) {
@@ -169,6 +182,13 @@ class _KpiCard extends StatelessWidget {
               fontFeatures: [FontFeature.tabularFigures()],
             ),
           ),
+          if (comparisonText != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              comparisonText!,
+              style: const TextStyle(fontSize: 11, color: AppColors.muted),
+            ),
+          ],
         ],
       ),
     );

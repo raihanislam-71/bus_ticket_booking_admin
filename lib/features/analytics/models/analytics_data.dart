@@ -19,6 +19,8 @@ class AnalyticsDataset {
     this.occupancyBadge = '0.0%',
     this.occupancyBadgePositive = true,
     this.ratingBadge = '0.0',
+    this.comparisonLabel = 'vs previous day',
+    this.activeIndex = 0,
   });
 
   final String revenue;
@@ -35,6 +37,8 @@ class AnalyticsDataset {
   final String occupancyBadge;
   final bool occupancyBadgePositive;
   final String ratingBadge;
+  final String comparisonLabel;
+  final int activeIndex;
 }
 
 class PaymentChannelItem {
@@ -64,11 +68,23 @@ class CorridorVolumeItem {
 }
 
 class CoachUtilizationItem {
-  const CoachUtilizationItem(this.name, this.percent, this.color);
+  const CoachUtilizationItem(
+    this.name,
+    this.percent,
+    this.color, {
+    this.route = '',
+    this.duration = '',
+    this.departure = '',
+    this.remainingTime = '',
+  });
 
   final String name;
   final int percent;
   final Color color;
+  final String route;
+  final String duration;
+  final String departure;
+  final String remainingTime;
 }
 
 abstract final class AnalyticsMockData {

@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:get/get.dart';
 
 import '../../../core/services/admin_config_firestore_service.dart';
+import '../../../core/utils/bus_schedule_helper.dart';
 import '../../admin/models/bus_model.dart';
 import '../models/analytics_data.dart';
 import '../models/analytics_helpers.dart';
@@ -12,8 +15,10 @@ class AnalyticsController extends GetxController {
 
   List<BusModel> _buses = const [];
   List<Map<String, dynamic>> _bookings = const [];
+  Map<String, int> _upcomingByBusId = const {};
   double? _averageRating;
   bool _ratingLoading = false;
+  Timer? _departureTimer;
 
   AnalyticsDataset _dataset = const AnalyticsDataset(
     revenue: '৳0',
@@ -29,6 +34,12 @@ class AnalyticsController extends GetxController {
   List<CoachUtilizationItem> utilization = const [];
 
   AnalyticsDataset get current => _dataset;
+
+  @override
+  void onClose() {
+    _departureTimer?.cancel();
+    super.onClose();
+  }
 
   void recompute({
     required List<BusModel> buses,
@@ -76,6 +87,7 @@ class AnalyticsController extends GetxController {
   }
 
   void setRange(String range) {
+    if (range != '1d' && range != '7d' && range != '30d') return;
     if (selectedRange == range) return;
     selectedRange = range;
     hoveredIndex = null;
@@ -90,14 +102,16 @@ class AnalyticsController extends GetxController {
   }
 
   void _buildMetrics() {
-    final days = selectedRange == '90d'
-        ? 90
-        : selectedRange == '30d'
+    final days = selectedRange == '30d'
         ? 30
-        : 7;
+        : selectedRange == '7d'
+        ? 7
+        : 1;
     final now = DateTime.now();
-    final cutoff = now.subtract(Duration(days: days));
-    final prevCutoff = now.subtract(Duration(days: days * 2));
+    final today = BusScheduleHelper.dateOnly(now);
+    final todayStr = BusScheduleHelper.formatStorageDate(today);
+    final cutoff = today.subtract(Duration(days: days - 1));
+    final prevCutoff = cutoff.subtract(Duration(days: days));
 
     final activeBookings = _bookings.where(
       (b) => (b['status'] as String?)?.toLowerCase() != 'cancelled',
@@ -107,17 +121,27 @@ class AnalyticsController extends GetxController {
     int prevSeats = 0;
 
     for (final b in activeBookings) {
+      final rawTravel = (b['travelDate'] as String?) ?? '';
+      final travelDt = BusScheduleHelper.parseStorageDate(rawTravel);
       final ts = b['createdAt'];
-      if (ts is Timestamp) {
-        final dt = ts.toDate();
-        if (dt.isAfter(cutoff)) {
-          filtered.add(b);
-        } else if (dt.isAfter(prevCutoff)) {
-          prevRev += (b['totalAmount'] as num?)?.toInt() ?? 0;
-          prevSeats += b['seats'] is List ? (b['seats'] as List).length : 1;
-        }
-      } else {
+      final createdDt = ts is Timestamp
+          ? ts.toDate()
+          : (ts is DateTime
+                ? ts
+                : (ts is String ? DateTime.tryParse(ts) : null));
+      final refDate =
+          travelDt ?? (createdDt != null ? BusScheduleHelper.dateOnly(createdDt) : null);
+
+      if (refDate == null) {
         filtered.add(b);
+        continue;
+      }
+
+      if (!refDate.isBefore(cutoff) && !refDate.isAfter(today)) {
+        filtered.add(b);
+      } else if (!refDate.isBefore(prevCutoff) && refDate.isBefore(cutoff)) {
+        prevRev += (b['totalAmount'] as num?)?.toInt() ?? 0;
+        prevSeats += _bookingSeatCount(b);
       }
     }
 
@@ -132,7 +156,7 @@ class AnalyticsController extends GetxController {
 
     for (final b in filtered) {
       final amount = (b['totalAmount'] as num?)?.toInt() ?? 0;
-      final seats = b['seats'] is List ? (b['seats'] as List).length : 1;
+      final seats = _bookingSeatCount(b);
       totalRev += amount;
       totalSeats += seats;
 
@@ -153,42 +177,115 @@ class AnalyticsController extends GetxController {
       bucket[tier] = (bucket[tier] ?? 0) + seats;
     }
 
-    final activeBuses = _buses.where((b) => b.isActive).length;
-    final totalCap = _buses.fold<int>(0, (s, b) => s + b.seats);
-    final totalBooked = _buses.fold<int>(0, (s, b) {
-      final count = b.booked > 0
+    final activeBuses = _countActiveCoachesInRange(today, days);
+    final rangeBuses = days == 1
+        ? _buses
+              .where(
+                (b) =>
+                    b.isActive &&
+                    BusScheduleHelper.busRunsOnDate(
+                      targetDate: today,
+                      intervalDays: b.scheduleIntervalDays,
+                      startDateRaw: b.scheduleStartDate,
+                    ),
+              )
+              .toList()
+        : _buses;
+    final totalCap = rangeBuses.fold<int>(0, (s, b) => s + b.seats);
+    final totalBooked = rangeBuses.fold<int>(0, (s, b) {
+      final fromBookings = bookedByBusId[b.id] ?? bookedByBusName[b.name] ?? 0;
+      final count = (days == 1 && b.activeTripDate(now) == todayStr && b.booked > fromBookings)
           ? b.booked
-          : (bookedByBusId[b.id] ?? bookedByBusName[b.name] ?? 0);
+          : fromBookings;
       return s + count.clamp(0, b.seats);
     });
     final occ = totalCap > 0 ? (totalBooked * 100 / totalCap) : 0.0;
 
     final labels = <String>[];
-    final dailyRev = List<int>.filled(7, 0);
-    final dailyTix = List<int>.filled(7, 0);
-    for (int i = 6; i >= 0; i--) {
-      final d = now.subtract(Duration(days: i));
-      labels.add('${d.month}/${d.day}');
-    }
-    for (final b in filtered) {
-      final ts = b['createdAt'];
-      if (ts is Timestamp) {
-        final diff = now.difference(ts.toDate()).inDays;
+    late final List<int> dailyRev;
+    late final List<int> dailyTix;
+    if (selectedRange == '1d') {
+      labels.addAll(const ['00-06h', '06-12h', '12-18h', '18-24h']);
+      dailyRev = List<int>.filled(4, 0);
+      dailyTix = List<int>.filled(4, 0);
+      for (final b in filtered) {
+        final ts = b['createdAt'];
+        final dt = ts is Timestamp
+            ? ts.toDate()
+            : (ts is DateTime
+                  ? ts
+                  : (ts is String ? DateTime.tryParse(ts) : null));
+        final bucket = ((dt?.hour ?? 12) ~/ 6).clamp(0, 3);
+        dailyRev[bucket] += (b['totalAmount'] as num?)?.toInt() ?? 0;
+        dailyTix[bucket] += _bookingSeatCount(b);
+      }
+    } else if (selectedRange == '30d') {
+      dailyRev = List<int>.filled(6, 0);
+      dailyTix = List<int>.filled(6, 0);
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      for (int i = 0; i < 6; i++) {
+        final start = today.subtract(Duration(days: 29 - i * 5));
+        final end = today.subtract(Duration(days: (25 - i * 5).clamp(0, 29)));
+        labels.add('${months[start.month - 1]} ${start.day}\n- ${end.day}');
+      }
+      for (final b in filtered) {
+        final rawTravel = (b['travelDate'] as String?) ?? '';
+        final travelDt = BusScheduleHelper.parseStorageDate(rawTravel);
+        final ts = b['createdAt'];
+        final createdDt = ts is Timestamp
+            ? ts.toDate()
+            : (ts is DateTime ? ts : (ts is String ? DateTime.tryParse(ts) : null));
+        final refDate = travelDt ?? (createdDt != null ? BusScheduleHelper.dateOnly(createdDt) : null);
+        if (refDate == null) continue;
+        final diff = today.difference(refDate).inDays;
+        if (diff >= 0 && diff < 30) {
+          final idx = ((29 - diff) ~/ 5).clamp(0, 5);
+          dailyRev[idx] += (b['totalAmount'] as num?)?.toInt() ?? 0;
+          dailyTix[idx] += _bookingSeatCount(b);
+        }
+      }
+    } else {
+      dailyRev = List<int>.filled(7, 0);
+      dailyTix = List<int>.filled(7, 0);
+      const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      for (int i = 6; i >= 0; i--) {
+        final d = today.subtract(Duration(days: i));
+        labels.add('${weekdays[d.weekday - 1]}\n(${months[d.month - 1]} ${d.day})');
+      }
+      for (final b in filtered) {
+        final rawTravel = (b['travelDate'] as String?) ?? '';
+        final travelDt = BusScheduleHelper.parseStorageDate(rawTravel);
+        final ts = b['createdAt'];
+        final createdDt = ts is Timestamp
+            ? ts.toDate()
+            : (ts is DateTime ? ts : (ts is String ? DateTime.tryParse(ts) : null));
+        final refDate = travelDt ?? (createdDt != null ? BusScheduleHelper.dateOnly(createdDt) : null);
+        if (refDate == null) continue;
+        final diff = today.difference(refDate).inDays;
         if (diff >= 0 && diff < 7) {
           final idx = 6 - diff;
           dailyRev[idx] += (b['totalAmount'] as num?)?.toInt() ?? 0;
-          dailyTix[idx] += b['seats'] is List ? (b['seats'] as List).length : 1;
+          dailyTix[idx] += _bookingSeatCount(b);
         }
       }
     }
 
     final revBadge = computeGrowthBadge(totalRev, prevRev);
     final tixBadge = computeGrowthBadge(totalSeats, prevSeats);
-    final occBadge = totalCap == 0
-        ? ('0.0%', true)
-        : prevSeats > 0
-        ? computeGrowthBadge(totalSeats, prevSeats)
-        : ('$totalBooked/$totalCap', true);
+    final occBadge = ('$totalBooked/$totalCap', true);
+
+    final comparisonLabel = switch (selectedRange) {
+      '30d' => 'vs previous 30 days',
+      '7d' => 'vs previous 7 days',
+      _ => 'vs previous day',
+    };
+
+    final activeIdx = switch (selectedRange) {
+      '1d' => (now.hour ~/ 6).clamp(0, 3),
+      '30d' => 5,
+      _ => 6,
+    };
 
     _dataset = AnalyticsDataset(
       revenue: '৳$totalRev',
@@ -205,14 +302,88 @@ class AnalyticsController extends GetxController {
       occupancyBadge: occBadge.$1,
       occupancyBadgePositive: occBadge.$2,
       ratingBadge: (_averageRating ?? 0.0).toStringAsFixed(1),
+      comparisonLabel: comparisonLabel,
+      activeIndex: activeIdx,
     );
 
+    final upcomingByBusId = <String, int>{};
+    for (final b in activeBookings) {
+      final busId = (b['busId'] as String?) ?? '';
+      if (busId.isEmpty) continue;
+      final bus = busById[busId];
+      if (bus == null) continue;
+      final bDate = (b['travelDate'] as String?) ?? '';
+      if (bDate.isNotEmpty && bDate != bus.activeTripDate(now)) continue;
+      final seats = b['seats'] is List ? (b['seats'] as List).length : 1;
+      upcomingByBusId[busId] = (upcomingByBusId[busId] ?? 0) + seats;
+    }
+
+    _upcomingByBusId = upcomingByBusId;
     paymentChannels = buildPaymentChannels(methodTotals);
     corridors = buildCorridors(routeStats);
     utilization = buildCoachUtilization(
       _buses,
-      fallbackByBusId: bookedByBusId,
-      fallbackByBusName: bookedByBusName,
+      bookedByBusId: upcomingByBusId,
+      now: now,
     );
+    _scheduleDepartureRefresh(now);
+  }
+
+  void _scheduleDepartureRefresh(DateTime now) {
+    _departureTimer?.cancel();
+    if (Get.testMode || _buses.isEmpty) return;
+
+    final today = BusScheduleHelper.formatStorageDate(
+      BusScheduleHelper.dateOnly(now),
+    );
+    DateTime? nextDepartureToday;
+    for (final bus in _buses) {
+      if (!bus.isActive) continue;
+      final next = bus.nextDeparture(now);
+      if (next != null && next.travelDate == today) {
+        if (nextDepartureToday == null ||
+            next.departureAt.isBefore(nextDepartureToday)) {
+          nextDepartureToday = next.departureAt;
+        }
+      }
+    }
+
+    _departureTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      final tickNow = DateTime.now();
+      if (nextDepartureToday != null && !tickNow.isBefore(nextDepartureToday)) {
+        _buildMetrics();
+        update();
+        return;
+      }
+      utilization = buildCoachUtilization(
+        _buses,
+        bookedByBusId: _upcomingByBusId,
+        now: tickNow,
+      );
+      update(['coach_utilization']);
+    });
+  }
+
+  int _bookingSeatCount(Map<String, dynamic> b) {
+    final raw = b['seats'];
+    if (raw is List && raw.isNotEmpty) return raw.length;
+    return 1;
+  }
+
+  int _countActiveCoachesInRange(DateTime today, int days) {
+    return _buses.where((b) {
+      if (!b.isActive) return false;
+      final checkDays = days.clamp(1, 30);
+      for (var d = 0; d < checkDays; d++) {
+        if (BusScheduleHelper.busRunsOnDate(
+          targetDate: today.add(Duration(days: d)),
+          intervalDays: b.scheduleIntervalDays,
+          startDateRaw: b.scheduleStartDate,
+        )) {
+          return true;
+        }
+      }
+      return false;
+    }).length;
   }
 }

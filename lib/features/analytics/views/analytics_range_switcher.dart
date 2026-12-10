@@ -14,9 +14,9 @@ class AnalyticsRangeSwitcher extends StatelessWidget {
   final ValueChanged<String> onSelect;
 
   static const _items = [
-    ('7d', '7 Days'),
-    ('30d', '30 Days'),
-    ('90d', '90 Days'),
+    ('1d', 'Today'),
+    ('7d', 'Last 7 Days'),
+    ('30d', 'Last 30 Days'),
   ];
 
   @override
@@ -28,38 +28,41 @@ class AnalyticsRangeSwitcher extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppColors.outlineVariant),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final item in _items)
-            InkWell(
-              onTap: () => onSelect(item.$1),
-              borderRadius: BorderRadius.circular(6),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: selected == item.$1
-                      ? AppColors.blue
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  item.$2,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final item in _items)
+              InkWell(
+                onTap: () => onSelect(item.$1),
+                borderRadius: BorderRadius.circular(6),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
                     color: selected == item.$1
-                        ? AppColors.text
-                        : AppColors.muted,
+                        ? AppColors.blue
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    item.$2,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: selected == item.$1
+                          ? AppColors.text
+                          : AppColors.muted,
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

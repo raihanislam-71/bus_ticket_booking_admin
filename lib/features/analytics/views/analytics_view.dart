@@ -19,6 +19,7 @@ class AnalyticsView extends StatelessWidget {
       Get.put(AnalyticsController());
     }
     return GetBuilder<AnalyticsController>(
+      autoRemove: false,
       builder: (c) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
