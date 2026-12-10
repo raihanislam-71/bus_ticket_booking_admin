@@ -16,6 +16,8 @@ abstract final class AppColors {
   static const muted = Color(0xFFC3C6D7);
   static const blue = Color(0xFF2563EB);
   static const blueLight = Color(0xFFB4C5FF);
+  static const cyan = Color(0xFF38BDF8);
+  static const cyanButton = Color(0xFF0EA5E9);
   static const amber = Color(0xFFF59E0B);
   static const green = Color(0xFF10B981);
   static const burntOrange = Color(0xFFBC4800);
