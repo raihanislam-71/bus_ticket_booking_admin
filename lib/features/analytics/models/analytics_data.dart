@@ -19,7 +19,7 @@ class AnalyticsDataset {
     this.occupancyBadge = '0.0%',
     this.occupancyBadgePositive = true,
     this.ratingBadge = '0.0',
-    this.comparisonLabel = 'vs previous day',
+    this.comparisonLabel = 'vs previous 7 days',
     this.activeIndex = 0,
   });
 
