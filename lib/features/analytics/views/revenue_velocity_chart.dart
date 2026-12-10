@@ -24,7 +24,7 @@ class RevenueVelocityCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _ChartHeader(),
+          _ChartHeader(selectedRange: controller.selectedRange),
           const SizedBox(height: 18),
           _InteractiveVelocityChart(
             data: controller.current,
@@ -38,92 +38,33 @@ class RevenueVelocityCard extends StatelessWidget {
 }
 
 class _ChartHeader extends StatelessWidget {
-  const _ChartHeader();
+  const _ChartHeader({required this.selectedRange});
+
+  final String selectedRange;
+
+  String get _subtitle => switch (selectedRange) {
+    '1d' => 'Showing revenue trend for today',
+    '30d' => 'Showing revenue trend for last 30 days',
+    _ => 'Showing revenue trend for last 7 days',
+  };
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      runAlignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 12,
-      runSpacing: 10,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Revenue & Ticket Velocity',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: AppColors.text,
-              ),
-            ),
-            SizedBox(height: 2),
-            Text(
-              'Hover any point to inspect daily fare collection and seat volume',
-              style: TextStyle(fontSize: 12, color: AppColors.muted),
-            ),
-          ],
-        ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: 1),
-              duration: const Duration(milliseconds: 650),
-              curve: Curves.easeOutCubic,
-              builder: (context, value, child) => Transform.translate(
-                offset: Offset(-18 * (1 - value), 0),
-                child: Opacity(opacity: value, child: child),
-              ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _SeriesLegend(
-                    color: AppColors.blue,
-                    label: 'Revenue (\u09F3)',
-                  ),
-                  SizedBox(width: 16),
-                  _SeriesLegend(color: AppColors.amber, label: 'Tickets'),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _SeriesLegend extends StatelessWidget {
-  const _SeriesLegend({required this.color, required this.label});
-
-  final Color color;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 12,
-          height: 4,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(999),
+        const Text(
+          'Revenue Velocity',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            color: AppColors.text,
           ),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(height: 2),
         Text(
-          label,
-          style: const TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w500,
-            color: AppColors.muted,
-          ),
+          _subtitle,
+          style: const TextStyle(fontSize: 12, color: AppColors.muted),
         ),
       ],
     );
@@ -167,10 +108,10 @@ class _InteractiveVelocityChartState extends State<_InteractiveVelocityChart>
     super.dispose();
   }
 
-  static const double _leftPad = 52;
-  static const double _rightPad = 18;
-  static const double _topPad = 18;
-  static const double _bottomPad = 34;
+  static const double _leftPad = 56;
+  static const double _rightPad = 24;
+  static const double _topPad = 24;
+  static const double _bottomPad = 42;
 
   int _nearestIndex(Offset pos, Size size) {
     final plotW = size.width - _leftPad - _rightPad;
@@ -215,10 +156,11 @@ class _InteractiveVelocityChartState extends State<_InteractiveVelocityChart>
                       ),
                     ),
                   ),
-                  if (widget.hoveredIndex != null)
+                  if (widget.data.labels.isNotEmpty)
                     VelocityChartTooltip(
                       data: widget.data,
-                      index: widget.hoveredIndex!,
+                      index: (widget.hoveredIndex ?? widget.data.activeIndex)
+                          .clamp(0, widget.data.labels.length - 1),
                       chartWidth: size.width,
                       leftPad: _leftPad,
                       rightPad: _rightPad,

@@ -26,93 +26,109 @@ class VelocityChartPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final plotW = size.width - leftPad - rightPad;
     final plotH = size.height - topPad - bottomPad;
-    if (plotW <= 0 || plotH <= 0) return;
-
-    _drawGridAndYAxis(canvas, size, plotH);
     final count = data.labels.length;
+    if (plotW <= 0 || plotH <= 0 || count < 2) return;
+
+    final maxRaw = data.dailyRevenue.fold<int>(0, math.max);
+    final maxY = _niceMaxY(maxRaw);
+    _drawGridAndAxes(canvas, size, plotW, plotH, maxY, count);
+
     final revPts = <Offset>[];
-    final tktPts = <Offset>[];
     for (int i = 0; i < count; i++) {
       final x = leftPad + (i * plotW) / (count - 1);
-      revPts.add(
-        Offset(x, topPad + plotH * (1 - data.dailyRevenue[i] / 100000)),
-      );
-      tktPts.add(Offset(x, topPad + plotH * (1 - data.dailyTickets[i] / 135)));
+      final ratio = (data.dailyRevenue[i] / maxY).clamp(0.0, 1.0);
+      revPts.add(Offset(x, topPad + plotH * (1 - ratio)));
     }
 
     canvas.save();
-    canvas.clipRect(Rect.fromLTWH(leftPad, topPad, plotW * progress, plotH));
-    final animatedRevPts = _risePoints(revPts, topPad + plotH, progress);
-    final animatedTktPts = _risePoints(tktPts, topPad + plotH, progress);
-    _drawAreaAndLines(canvas, animatedRevPts, animatedTktPts, topPad + plotH);
-    _drawPointsAndXLabels(
-      canvas,
-      animatedRevPts,
-      animatedTktPts,
-      size.height - 16,
+    canvas.clipRect(
+      Rect.fromLTWH(leftPad - 10, topPad - 10, (plotW + 20) * progress, plotH + 20),
     );
+    final animatedPts = _risePoints(revPts, topPad + plotH, progress);
+    _drawAreaAndCurve(canvas, animatedPts, topPad + plotH);
+    _drawDots(canvas, animatedPts);
     canvas.restore();
-    if (hoveredIndex != null) {
-      final x = revPts[hoveredIndex!].dx;
-      _drawDashedLine(
-        canvas,
-        Offset(x, topPad),
-        Offset(x, topPad + plotH),
-        Paint()
-          ..color = AppColors.outline.withValues(alpha: 0.7)
-          ..strokeWidth = 1,
-      );
-    }
+
+    _drawXLabels(canvas, revPts, topPad + plotH + 10);
   }
 
-  List<Offset> _risePoints(List<Offset> points, double baseY, double progress) {
-    final rise = 1 - progress;
+  double _niceMaxY(int maxVal) {
+    if (maxVal <= 100000) return 100000;
+    final padded = maxVal * 1.15;
+    final exp = (math.log(padded) / math.ln10).floor();
+    final pow10 = math.pow(10, exp).toDouble();
+    final frac = padded / pow10;
+    final nice = frac <= 1.2 ? 1.2 : (frac <= 2 ? 2.0 : (frac <= 5 ? 5.0 : 10.0));
+    return nice * pow10;
+  }
+
+  String _formatYLabel(double value) {
+    if (value <= 0) return '\u09F30';
+    if (value >= 10000000) {
+      final cr = value / 10000000;
+      return cr == cr.roundToDouble()
+          ? '\u09F3${cr.toInt()}Cr'
+          : '\u09F3${cr.toStringAsFixed(1)}Cr';
+    }
+    if (value >= 100000) {
+      final l = value / 100000;
+      return l == l.roundToDouble()
+          ? '\u09F3${l.toInt()}L'
+          : '\u09F3${l.toStringAsFixed(1)}L';
+    }
+    if (value >= 1000) {
+      final k = value / 1000;
+      return k == k.roundToDouble()
+          ? '\u09F3${k.toInt()}K'
+          : '\u09F3${k.toStringAsFixed(1)}K';
+    }
+    return '\u09F3${value.round()}';
+  }
+
+  List<Offset> _risePoints(List<Offset> points, double baseY, double p) {
+    final rise = 1 - p;
     return points
-        .map(
-          (point) =>
-              Offset(point.dx, baseY - (baseY - point.dy) * (1 - rise * 0.55)),
-        )
+        .map((pt) => Offset(pt.dx, baseY - (baseY - pt.dy) * (1 - rise * 0.55)))
         .toList();
   }
 
-  void _drawGridAndYAxis(Canvas canvas, Size size, double plotH) {
-    const labels = ['\u09F3100k', '\u09F375k', '\u09F350k', '\u09F325k'];
+  void _drawGridAndAxes(
+    Canvas canvas,
+    Size size,
+    double plotW,
+    double plotH,
+    double maxY,
+    int count,
+  ) {
     final gridPaint = Paint()
-      ..color = AppColors.outlineVariant.withValues(alpha: 0.45)
+      ..color = AppColors.outlineVariant.withValues(alpha: 0.25)
       ..strokeWidth = 1;
 
-    for (int i = 0; i < labels.length; i++) {
-      final y = topPad + (plotH * i / 3.4);
-      _drawDashedLine(
-        canvas,
-        Offset(leftPad, y),
-        Offset(size.width - rightPad, y),
-        gridPaint,
-      );
+    for (int i = 0; i <= 4; i++) {
+      final ratio = i / 4;
+      final y = topPad + plotH * (1 - ratio);
+      canvas.drawLine(Offset(leftPad, y), Offset(size.width - rightPad, y), gridPaint);
       final tp = TextPainter(
         text: TextSpan(
-          text: labels[i],
+          text: _formatYLabel(maxY * ratio),
           style: const TextStyle(fontSize: 11, color: AppColors.outline),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
-      tp.paint(canvas, Offset(leftPad - tp.width - 8, y - tp.height / 2));
+      tp.paint(canvas, Offset(leftPad - tp.width - 10, y - tp.height / 2));
+    }
+
+    for (int i = 0; i < count; i++) {
+      final x = leftPad + (i * plotW) / (count - 1);
+      canvas.drawLine(Offset(x, topPad), Offset(x, topPad + plotH), gridPaint);
     }
   }
 
-  void _drawAreaAndLines(
-    Canvas canvas,
-    List<Offset> revPts,
-    List<Offset> tktPts,
-    double baseY,
-  ) {
-    final revPath = Path()..moveTo(revPts.first.dx, revPts.first.dy);
-    for (final p in revPts.skip(1)) {
-      revPath.lineTo(p.dx, p.dy);
-    }
-    final areaPath = Path.from(revPath)
-      ..lineTo(revPts.last.dx, baseY)
-      ..lineTo(revPts.first.dx, baseY)
+  void _drawAreaAndCurve(Canvas canvas, List<Offset> pts, double baseY) {
+    final curvePath = _smoothPath(pts, baseY);
+    final areaPath = Path.from(curvePath)
+      ..lineTo(pts.last.dx, baseY)
+      ..lineTo(pts.first.dx, baseY)
       ..close();
 
     canvas.drawPath(
@@ -122,101 +138,86 @@ class VelocityChartPainter extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            AppColors.blue.withValues(alpha: 0.34),
+            AppColors.cyan.withValues(alpha: 0.35),
+            AppColors.blue.withValues(alpha: 0.14),
             AppColors.blue.withValues(alpha: 0.0),
           ],
-        ).createShader(Rect.fromLTRB(leftPad, topPad, revPts.last.dx, baseY)),
+        ).createShader(Rect.fromLTRB(leftPad, topPad, pts.last.dx, baseY)),
     );
     canvas.drawPath(
-      revPath,
+      curvePath,
       Paint()
-        ..color = AppColors.blue
-        ..strokeWidth = 3
+        ..color = AppColors.cyan
+        ..strokeWidth = 2.8
         ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-
-    final tktPath = Path()..moveTo(tktPts.first.dx, tktPts.first.dy);
-    for (final p in tktPts.skip(1)) {
-      tktPath.lineTo(p.dx, p.dy);
-    }
-    canvas.drawPath(
-      tktPath,
-      Paint()
-        ..color = AppColors.amber
-        ..strokeWidth = 2.5
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
+        ..strokeCap = StrokeCap.round,
     );
   }
 
-  void _drawPointsAndXLabels(
-    Canvas canvas,
-    List<Offset> revPts,
-    List<Offset> tktPts,
-    double labelY,
-  ) {
-    for (int i = 0; i < data.labels.length; i++) {
-      final isHovered = hoveredIndex == i;
-      _paintDot(
-        canvas,
-        tktPts[i],
-        isHovered ? 6.0 : 4.5,
-        AppColors.amber,
-        AppColors.card,
+  Path _smoothPath(List<Offset> pts, double baseY) {
+    final path = Path()..moveTo(pts.first.dx, pts.first.dy);
+    for (int i = 0; i < pts.length - 1; i++) {
+      final p0 = pts[i];
+      final p1 = pts[i + 1];
+      final midX = (p0.dx + p1.dx) / 2;
+      path.cubicTo(
+        midX,
+        p0.dy.clamp(topPad, baseY),
+        midX,
+        p1.dy.clamp(topPad, baseY),
+        p1.dx,
+        p1.dy.clamp(topPad, baseY),
       );
-      _paintDot(
-        canvas,
-        revPts[i],
-        isHovered ? 7.5 : 6.0,
-        AppColors.blue,
-        AppColors.text,
-      );
+    }
+    return path;
+  }
 
+  void _drawDots(Canvas canvas, List<Offset> pts) {
+    final activeIdx = (hoveredIndex ?? data.activeIndex).clamp(0, pts.length - 1);
+    for (int i = 0; i < pts.length; i++) {
+      final isActive = i == activeIdx;
+      final c = pts[i];
+      canvas.drawCircle(
+        c,
+        isActive ? 10 : 7,
+        Paint()
+          ..color = AppColors.cyan.withValues(alpha: isActive ? 0.45 : 0.25)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+      );
+      canvas.drawCircle(
+        c,
+        isActive ? 5.5 : 4.0,
+        Paint()..color = Colors.white,
+      );
+      canvas.drawCircle(
+        c,
+        isActive ? 5.5 : 4.0,
+        Paint()
+          ..color = AppColors.cyan
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+    }
+  }
+
+  void _drawXLabels(Canvas canvas, List<Offset> pts, double labelY) {
+    final activeIdx = (hoveredIndex ?? data.activeIndex).clamp(0, pts.length - 1);
+    for (int i = 0; i < data.labels.length; i++) {
+      final isActive = i == activeIdx;
       final tp = TextPainter(
+        textAlign: TextAlign.center,
         text: TextSpan(
           text: data.labels[i],
           style: TextStyle(
-            fontSize: 12,
-            color: isHovered ? AppColors.text : AppColors.outline,
-            fontWeight: isHovered ? FontWeight.w600 : FontWeight.w400,
+            fontSize: 11,
+            height: 1.25,
+            color: isActive ? AppColors.text : AppColors.muted,
+            fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
           ),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
-      tp.paint(canvas, Offset(revPts[i].dx - tp.width / 2, labelY));
-    }
-  }
-
-  void _paintDot(Canvas canvas, Offset c, double r, Color fill, Color stroke) {
-    canvas.drawCircle(c, r, Paint()..color = fill);
-    canvas.drawCircle(
-      c,
-      r,
-      Paint()
-        ..color = stroke
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
-    );
-  }
-
-  void _drawDashedLine(Canvas canvas, Offset start, Offset end, Paint paint) {
-    const dash = 4.0, gap = 4.0;
-    final dx = end.dx - start.dx, dy = end.dy - start.dy;
-    final dist = math.sqrt(dx * dx + dy * dy);
-    if (dist == 0) return;
-    final ux = dx / dist, uy = dy / dist;
-    double d = 0;
-    while (d < dist) {
-      final next = math.min(d + dash, dist);
-      canvas.drawLine(
-        Offset(start.dx + ux * d, start.dy + uy * d),
-        Offset(start.dx + ux * next, start.dy + uy * next),
-        paint,
-      );
-      d += dash + gap;
+      tp.paint(canvas, Offset(pts[i].dx - tp.width / 2, labelY));
     }
   }
 
