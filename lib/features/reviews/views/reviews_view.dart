@@ -8,6 +8,7 @@ import '../../../core/services/admin_config_firestore_service.dart';
 import '../../admin/controllers/admin_controller.dart';
 import '../../admin/models/bus_model.dart';
 import 'reviews_bus_list.dart';
+import 'reviews_rating.dart';
 import 'reviews_widgets.dart';
 import 'support_info_dialog.dart';
 
@@ -23,13 +24,14 @@ class _ReviewsViewState extends State<ReviewsView> {
   final _email = TextEditingController(text: 'support@raibus.com');
   int _selectedBus = 0;
   final Map<String, List<Map<String, String>>> _reviewsCache = {};
+  final Set<String> _loadedBusIds = {};
   bool _loadingReviews = false;
 
   @override
   void initState() {
     super.initState();
     _loadSupport();
-    _loadReviewsForCurrent();
+    _loadAllBusReviews(Get.find<AdminController>().buses);
   }
 
   Future<void> _loadSupport() async {
@@ -40,26 +42,43 @@ class _ReviewsViewState extends State<ReviewsView> {
     _email.text = (data['email'] as String?) ?? _email.text;
   }
 
-  Future<void> _loadReviewsForCurrent() async {
+  Future<void> _loadAllBusReviews(
+    List<BusModel> buses, {
+    bool force = false,
+  }) async {
     if (Get.testMode) return;
-    final buses = Get.find<AdminController>().buses;
-    if (buses.isEmpty || _selectedBus >= buses.length) return;
-    final bus = buses[_selectedBus];
-    if (bus.id.isEmpty) return;
-    setState(() => _loadingReviews = true);
-    final raw = await _service.fetchBusReviews(bus.id);
-    if (!mounted) return;
-    _reviewsCache[bus.id] = raw.map((r) {
-      final ts = r['createdAt'];
-      final dt = ts is Timestamp ? ts.toDate() : DateTime.now();
-      return {
-        'name': (r['userName'] as String?) ?? 'Passenger',
-        'rating': '${r['rating'] ?? 5}.0',
-        'message': (r['comment'] as String?) ?? '',
-        'date': '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}',
-      };
-    }).toList();
-    setState(() => _loadingReviews = false);
+    final targets = buses
+        .where((b) => b.id.isNotEmpty && (force || !_loadedBusIds.contains(b.id)))
+        .toList();
+    if (targets.isEmpty) return;
+
+    for (final b in targets) {
+      _loadedBusIds.add(b.id);
+    }
+    if (mounted) setState(() => _loadingReviews = true);
+
+    await Future.wait(targets.map(_fetchAndCacheBusReviews));
+    if (mounted) setState(() => _loadingReviews = false);
+  }
+
+  Future<void> _fetchAndCacheBusReviews(BusModel bus) async {
+    try {
+      final raw = await _service.fetchBusReviews(bus.id);
+      _reviewsCache[bus.id] = raw.map((r) {
+        final ts = r['createdAt'];
+        final dt = ts is Timestamp ? ts.toDate() : DateTime.now();
+        final rating = reviewRatingValue(r['rating']).toStringAsFixed(1);
+        return {
+          'name': (r['userName'] as String?) ?? 'Passenger',
+          'rating': rating,
+          'message': (r['comment'] as String?) ?? '',
+          'date':
+              '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}',
+        };
+      }).toList();
+    } catch (_) {
+      _reviewsCache.putIfAbsent(bus.id, () => const []);
+    }
   }
 
   @override
@@ -91,10 +110,11 @@ class _ReviewsViewState extends State<ReviewsView> {
 
   Map<String, dynamic> _toBusCardMap(BusModel b) {
     final reviews = _reviewsCache[b.id] ?? const <Map<String, String>>[];
+    final avg = averageReviewRating(reviews);
     return {
       'name': b.name,
       'route': b.route,
-      'rating': '4.8',
+      'rating': avg == 0 ? '0' : avg.toStringAsFixed(1),
       'reviews': reviews,
     };
   }
@@ -102,6 +122,12 @@ class _ReviewsViewState extends State<ReviewsView> {
   @override
   Widget build(BuildContext context) => GetBuilder<AdminController>(
     builder: (c) {
+      if (!Get.testMode &&
+          c.buses.any((b) => b.id.isNotEmpty && !_loadedBusIds.contains(b.id))) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _loadAllBusReviews(c.buses);
+        });
+      }
       final busMaps = c.buses.map(_toBusCardMap).toList();
       if (busMaps.isEmpty) {
         return Column(
@@ -127,7 +153,7 @@ class _ReviewsViewState extends State<ReviewsView> {
                 selectedIndex: safeIdx,
                 onSelect: (index) {
                   setState(() => _selectedBus = index);
-                  _loadReviewsForCurrent();
+                  _loadAllBusReviews([c.buses[index]], force: true);
                 },
               );
               final panel = ReviewPanel(bus: busMaps[safeIdx]);

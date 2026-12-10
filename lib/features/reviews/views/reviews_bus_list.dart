@@ -16,55 +16,63 @@ class ReviewsBusList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final panelHeight = (MediaQuery.sizeOf(context).height - 180)
+        .clamp(320.0, 900.0)
+        .toDouble();
     final reviewCount = buses.fold<int>(
       0,
       (count, bus) => count + (bus['reviews'] as List).length,
     );
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            child: Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Fleet Coaches',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.text,
+    return SizedBox(
+      height: panelHeight,
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.outlineVariant),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Fleet Coaches',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.text,
+                      ),
                     ),
                   ),
-                ),
-                Text(
-                  '${buses.length} Buses · $reviewCount Reviews',
-                  style: const TextStyle(fontSize: 11, color: AppColors.muted),
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1, color: AppColors.outlineVariant),
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: Column(
-              children: [
-                for (int i = 0; i < buses.length; i++)
-                  _BusChoice(
-                    bus: buses[i],
-                    selected: i == selectedIndex,
-                    onTap: () => onSelect(i),
+                  Text(
+                    '${buses.length} Buses · $reviewCount Reviews',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.muted,
+                    ),
                   ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+            const Divider(height: 1, color: AppColors.outlineVariant),
+            Expanded(
+              child: ListView.builder(
+                primary: false,
+                padding: const EdgeInsets.all(8),
+                itemCount: buses.length,
+                itemBuilder: (context, index) => _BusChoice(
+                  bus: buses[index],
+                  selected: index == selectedIndex,
+                  onTap: () => onSelect(index),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -87,9 +95,7 @@ class _BusChoice extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Material(
-        color: selected
-            ? AppColors.tileHeader
-            : Colors.transparent,
+        color: selected ? AppColors.tileHeader : Colors.transparent,
         borderRadius: BorderRadius.circular(8),
         child: InkWell(
           onTap: onTap,
