@@ -51,7 +51,6 @@ class CorridorBarsPainter extends CustomPainter {
         (item.ac, AppColors.blue),
         (item.sleeper, AppColors.green),
         (item.nonAc, AppColors.amber),
-        (item.counter, AppColors.burntOrange),
       ];
 
       double currentBottom = baseY;

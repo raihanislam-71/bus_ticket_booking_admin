@@ -11,10 +11,12 @@ class CoachUtilizationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GetBuilder<AnalyticsController>(
+    id: 'coach_utilization',
+    autoRemove: false,
     builder: (c) {
       final items = c.utilization;
       return Container(
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
       decoration: BoxDecoration(
         color: AppColors.card,
         borderRadius: BorderRadius.circular(12),
@@ -42,14 +44,14 @@ class CoachUtilizationCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 4),
           Column(
             children: [
               if (items.isEmpty)
-                const Text('No buses loaded yet.', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                const Text('No upcoming departures today.', style: TextStyle(fontSize: 12, color: AppColors.muted)),
               for (int i = 0; i < items.length; i++) ...[
                 _UtilizationBar(item: items[i]),
-                if (i < items.length - 1) const SizedBox(height: 18),
+                if (i < items.length - 1) const SizedBox(height: 4),
               ],
             ],
           ),
@@ -74,7 +76,9 @@ class _UtilizationBar extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                item.name,
+                item.route.isEmpty ? 'Route not available' : item.route,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
@@ -82,6 +86,48 @@ class _UtilizationBar extends StatelessWidget {
                 ),
               ),
             ),
+            const SizedBox(width: 8),
+            Text(
+              item.remainingTime.isEmpty
+                  ? (item.duration.isEmpty ? 'Time N/A' : item.duration)
+                  : item.remainingTime,
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppColors.muted,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Row(
+          children: [
+            Expanded(
+              child: Container(
+                height: 10,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceHighest,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                alignment: Alignment.centerLeft,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: item.percent / 100),
+                  duration: const Duration(milliseconds: 850),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, value, child) => FractionallySizedBox(
+                    widthFactor: value,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: item.color,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
             Text(
               '${item.percent}%',
               style: TextStyle(
@@ -92,30 +138,6 @@ class _UtilizationBar extends StatelessWidget {
               ),
             ),
           ],
-        ),
-        const SizedBox(height: 8),
-        Container(
-          height: 10,
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: AppColors.surfaceHighest,
-            borderRadius: BorderRadius.circular(999),
-          ),
-          alignment: Alignment.centerLeft,
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: item.percent / 100),
-            duration: const Duration(milliseconds: 850),
-            curve: Curves.easeOutCubic,
-            builder: (context, value, child) => FractionallySizedBox(
-              widthFactor: value,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: item.color,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-              ),
-            ),
-          ),
         ),
       ],
     );

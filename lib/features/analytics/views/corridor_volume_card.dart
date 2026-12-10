@@ -58,7 +58,7 @@ class _CorridorVolumeCardState extends State<CorridorVolumeCard>
                   ),
                   SizedBox(height: 2),
                   Text(
-                    'Stacked tickets by coach tier & counter across routes',
+                    'Stacked tickets by coach type across top 7 routes',
                     style: TextStyle(fontSize: 12, color: AppColors.muted),
                   ),
                 ],
@@ -70,7 +70,6 @@ class _CorridorVolumeCardState extends State<CorridorVolumeCard>
                   _TierLegend(color: AppColors.blue, label: 'AC'),
                   _TierLegend(color: AppColors.green, label: 'Sleeper'),
                   _TierLegend(color: AppColors.amber, label: 'Non-AC'),
-                  _TierLegend(color: AppColors.burntOrange, label: 'Counter'),
                 ],
               ),
             ],
@@ -80,6 +79,7 @@ class _CorridorVolumeCardState extends State<CorridorVolumeCard>
             height: 220,
             width: double.infinity,
             child: GetBuilder<AnalyticsController>(
+              autoRemove: false,
               builder: (c) => AnimatedBuilder(
                 animation: _controller,
                 builder: (context, _) => CustomPaint(
