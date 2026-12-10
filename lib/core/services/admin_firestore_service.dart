@@ -35,15 +35,28 @@ class AdminFirestoreService {
         : '${d['seat'] ?? ''}';
     final amount = (d['totalAmount'] as num?)?.toInt() ?? 0;
     final currency = (d['currency'] as String?) ?? '৳';
+    final seatCount = d['seats'] is List
+        ? (d['seats'] as List).where((seat) => '$seat'.isNotEmpty).length
+        : 1;
+    final farePerSeat =
+        (d['farePerSeat'] as num?)?.toInt() ??
+        (d['seatFare'] as num?)?.toInt() ??
+        (seatCount > 0 ? (amount / seatCount).round() : amount);
     return {
       'id': (d['bookingId'] as String?) ?? (d['docId'] as String?) ?? '',
+      'busId': (d['busId'] as String?) ?? '',
       'bus': (d['busName'] as String?) ?? '',
       'name': (d['passengerName'] as String?) ?? '',
       'phone': (d['passengerPhone'] as String?) ?? '',
       'seat': seatsList,
       'route': (d['route'] as String?) ?? '',
       'travelDate': (d['travelDate'] as String?) ?? '',
+      'departureTime':
+          (d['departureTime'] as String?) ?? (d['departs'] as String?) ?? '',
+      'coachClass':
+          (d['coachClass'] as String?) ?? (d['category'] as String?) ?? 'AC',
       'fare': '$currency$amount',
+      'farePerSeat': '$currency$farePerSeat',
       'method': (d['paymentMethod'] as String?) ?? 'Cash',
       'status': status,
     };
@@ -71,24 +84,20 @@ class AdminFirestoreService {
   }
 
   Stream<Map<String, Set<int>>> watchTripSeatsForDate(String travelDate) =>
-      _tripSeatsRef
-          .where('travelDate', isEqualTo: travelDate)
-          .snapshots()
-          .map((snap) {
-            final result = <String, Set<int>>{};
-            for (final doc in snap.docs) {
-              final data = doc.data();
-              final busId = (data['busId'] as String?) ?? '';
-              final raw = data['bookedSeats'];
-              if (busId.isNotEmpty && raw is List) {
-                result[busId] = raw
-                    .whereType<num>()
-                    .map((n) => n.toInt())
-                    .toSet();
-              }
-            }
-            return result;
-          });
+      _tripSeatsRef.where('travelDate', isEqualTo: travelDate).snapshots().map((
+        snap,
+      ) {
+        final result = <String, Set<int>>{};
+        for (final doc in snap.docs) {
+          final data = doc.data();
+          final busId = (data['busId'] as String?) ?? '';
+          final raw = data['bookedSeats'];
+          if (busId.isNotEmpty && raw is List) {
+            result[busId] = raw.whereType<num>().map((n) => n.toInt()).toSet();
+          }
+        }
+        return result;
+      });
 
   /// Watches `trip_seats` from [fromDate] onward, keyed by `${busId}_$travelDate`.
   Stream<Map<String, Set<int>>> watchUpcomingTripSeats(String fromDate) =>

@@ -23,6 +23,7 @@ const adminSections = [
   AdminSection('Bookings', Icons.confirmation_number_outlined, 'bookings'),
   AdminSection('Payments', Icons.account_balance_wallet_outlined, 'payments'),
   AdminSection('Coupons', Icons.local_activity_outlined, 'coupons'),
+  AdminSection('Notices', Icons.campaign_outlined, 'notices'),
   AdminSection('Reviews & Support', Icons.star_outline, 'reviews'),
   AdminSection(
     'Counter Admins',

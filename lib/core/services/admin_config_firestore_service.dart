@@ -25,6 +25,9 @@ class AdminConfigFirestoreService {
   Future<void> saveCoupon(String docId, Map<String, dynamic> data) =>
       _couponsRef.doc(docId).set(data, SetOptions(merge: true));
 
+  Future<void> updateCoupon(String docId, Map<String, dynamic> data) =>
+      _couponsRef.doc(docId).update(data);
+
   Future<void> updateCouponStatus(
     String docId, {
     required String status,
@@ -42,9 +45,18 @@ class AdminConfigFirestoreService {
     final snap = await _busesRef
         .doc(busId)
         .collection(FirebaseEndpoints.collectionReviews)
-        .orderBy('createdAt', descending: true)
         .get();
-    return snap.docs.map((doc) => {...doc.data(), 'docId': doc.id}).toList();
+    final items = snap.docs
+        .map((doc) => {...doc.data(), 'docId': doc.id})
+        .toList();
+    items.sort((a, b) {
+      final aTs = a['createdAt'];
+      final bTs = b['createdAt'];
+      final aMs = aTs is Timestamp ? aTs.millisecondsSinceEpoch : 0;
+      final bMs = bTs is Timestamp ? bTs.millisecondsSinceEpoch : 0;
+      return bMs.compareTo(aMs);
+    });
+    return items;
   }
 
   Future<Map<String, dynamic>?> fetchPaymentSettings() async {

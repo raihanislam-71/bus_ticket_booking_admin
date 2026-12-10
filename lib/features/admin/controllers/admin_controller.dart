@@ -13,6 +13,7 @@ import '../../../core/widgets/admin_widgets.dart';
 import '../../analytics/controllers/analytics_controller.dart';
 import '../../counter_admins/controllers/counter_admins_controller.dart';
 import '../../coupons/controllers/coupons_controller.dart';
+import '../../notices/controllers/notices_controller.dart';
 import '../../payments/controllers/payments_controller.dart';
 import '../models/bus_model.dart';
 
@@ -71,7 +72,9 @@ class AdminController extends GetxController {
     _cancelStreams();
     isLoadingData = true;
     _busesSub = _firestore.watchBuses().listen((items) {
-      buses..clear()..addAll(items);
+      buses
+        ..clear()
+        ..addAll(items);
       _applyBookedSeats();
       if (buses.isNotEmpty && !buses.any((b) => b.id == selectedBusId)) {
         selectedBusId = buses.first.id;
@@ -89,8 +92,12 @@ class AdminController extends GetxController {
     }, onError: (e) => debugPrint('Trip seats stream error: $e'));
 
     _bookingsSub = _firestore.watchBookings().listen((docs) {
-      rawBookings..clear()..addAll(docs);
-      bookings..clear()..addAll(docs.map(AdminFirestoreService.mapBookingRow));
+      rawBookings
+        ..clear()
+        ..addAll(docs);
+      bookings
+        ..clear()
+        ..addAll(docs.map(AdminFirestoreService.mapBookingRow));
       _applyBookedSeats();
       _syncAnalytics();
       update();
@@ -98,6 +105,9 @@ class AdminController extends GetxController {
 
     if (Get.isRegistered<CouponsController>()) {
       Get.find<CouponsController>().startSync();
+    }
+    if (Get.isRegistered<NoticesController>()) {
+      Get.find<NoticesController>().startSync();
     }
     if (Get.isRegistered<PaymentsController>()) {
       Get.find<PaymentsController>().loadFromFirestore();
@@ -137,14 +147,19 @@ class AdminController extends GetxController {
           }
         }
       }
-      bus.bookedSeatNumbers..clear()..addAll(seats);
+      bus.bookedSeatNumbers
+        ..clear()
+        ..addAll(seats);
       bus.booked = seats.length;
     }
   }
 
   void _syncAnalytics() {
     if (Get.isRegistered<AnalyticsController>()) {
-      Get.find<AnalyticsController>().recompute(buses: buses, bookings: rawBookings);
+      Get.find<AnalyticsController>().recompute(
+        buses: buses,
+        bookings: rawBookings,
+      );
     }
   }
 
@@ -209,7 +224,10 @@ class AdminController extends GetxController {
       final clean = email.trim().toLowerCase();
       if (Get.isRegistered<CounterAdminsController>()) {
         final match = Get.find<CounterAdminsController>().admins.where(
-          (a) => a.email.toLowerCase() == clean && a.password == password && a.isActive,
+          (a) =>
+              a.email.toLowerCase() == clean &&
+              a.password == password &&
+              a.isActive,
         );
         if (match.isNotEmpty) {
           final isMain = match.first.id == 'test_main';
@@ -247,8 +265,15 @@ class AdminController extends GetxController {
   Future<void> logout() async {
     _cancelStreams();
     if (!Get.testMode) {
-      if (Get.isRegistered<CouponsController>()) Get.find<CouponsController>().stopSync();
-      if (Get.isRegistered<CounterAdminsController>()) Get.find<CounterAdminsController>().stopSync();
+      if (Get.isRegistered<CouponsController>()) {
+        Get.find<CouponsController>().stopSync();
+      }
+      if (Get.isRegistered<NoticesController>()) {
+        Get.find<NoticesController>().stopSync();
+      }
+      if (Get.isRegistered<CounterAdminsController>()) {
+        Get.find<CounterAdminsController>().stopSync();
+      }
       await _sessionStorage.clearSession();
       await _authService.signOut();
     }
@@ -266,10 +291,50 @@ class AdminController extends GetxController {
     update();
   }
 
-  void filterBookings(String value) { bookingFilter = value; update(); }
-  void filterBusModel(String value) { busModelFilter = value; update(); }
-  void filterRoutes(String value) { routeFilter = value; update(); }
-  void setSearch(String value) { search = value.toLowerCase(); update(); }
+  void filterBookings(String value) {
+    bookingFilter = value;
+    update();
+  }
+
+  void filterBusModel(String value) {
+    busModelFilter = value;
+    update();
+  }
+
+  void filterRoutes(String value) {
+    routeFilter = value;
+    update();
+  }
+
+  void setSearch(String value) {
+    search = value.toLowerCase();
+    update();
+  }
+
+  bool isUpcomingBooking(Map<String, String> booking, [DateTime? now]) {
+    if (booking['status'] == 'Cancelled') return false;
+    final date = BusScheduleHelper.parseStorageDate(booking['travelDate']);
+    final current = now ?? DateTime.now();
+    if (date == null) return true;
+    if (date.isBefore(BusScheduleHelper.dateOnly(current))) return false;
+    if (date.isAfter(BusScheduleHelper.dateOnly(current))) return true;
+
+    final departure = BusScheduleHelper.parseTimeMinutes(
+      booking['departureTime'] ?? '',
+    );
+    if (departure == null) return true;
+    final departureAt = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      departure ~/ 60,
+      departure % 60,
+    );
+    return departureAt.isAfter(current);
+  }
+
+  List<Map<String, String>> get upcomingBookings =>
+      bookings.where(isUpcomingBooking).toList();
 
   void selectBus(BusModel bus) {
     selectedBusId = bus.id;
@@ -287,7 +352,9 @@ class AdminController extends GetxController {
   }
 
   void toggleSeat(int seat) {
-    selectedSeats.contains(seat) ? selectedSeats.remove(seat) : selectedSeats.add(seat);
+    selectedSeats.contains(seat)
+        ? selectedSeats.remove(seat)
+        : selectedSeats.add(seat);
     update();
   }
 
@@ -310,11 +377,22 @@ class AdminController extends GetxController {
   }
 
   Future<void> addBus(
-    String name, String route, int fare, int seats, {
-    String coachClass = 'AC', List<String> features = const [],
-    String boardingPoint = '', String dropoffPoint = '',
-    String departure = '08:00 AM', String arrival = '', String duration = '', String distance = '',
-    int? originalFare, int? discountAmount, int columns = 4, int lastRowSeats = 4,
+    String name,
+    String route,
+    int fare,
+    int seats, {
+    String coachClass = 'AC',
+    List<String> features = const [],
+    String boardingPoint = '',
+    String dropoffPoint = '',
+    String departure = '08:00 AM',
+    String arrival = '',
+    String duration = '',
+    String distance = '',
+    int? originalFare,
+    int? discountAmount,
+    int columns = 4,
+    int lastRowSeats = 4,
     String imageUrl = '',
     int scheduleIntervalDays = 1,
     String scheduleStartDate = '',
@@ -323,11 +401,23 @@ class AdminController extends GetxController {
     final localId = 'bus_${DateTime.now().microsecondsSinceEpoch}';
     final bus = BusModel(
       id: localId,
-      name: name, route: route, departure: departure, arrival: arrival,
-      duration: duration, distance: distance, fare: fare, originalFare: originalFare,
-      discountAmount: discountAmount, seats: seats, coachClass: coachClass,
-      features: features, boardingPoint: boardingPoint, dropoffPoint: dropoffPoint,
-      columns: columns, lastRowSeats: lastRowSeats, imageUrl: imageUrl,
+      name: name,
+      route: route,
+      departure: departure,
+      arrival: arrival,
+      duration: duration,
+      distance: distance,
+      fare: fare,
+      originalFare: originalFare,
+      discountAmount: discountAmount,
+      seats: seats,
+      coachClass: coachClass,
+      features: features,
+      boardingPoint: boardingPoint,
+      dropoffPoint: dropoffPoint,
+      columns: columns,
+      lastRowSeats: lastRowSeats,
+      imageUrl: imageUrl,
       scheduleIntervalDays: scheduleIntervalDays,
       scheduleStartDate: scheduleStartDate,
       advanceBookingDays: advanceBookingDays,
@@ -365,7 +455,10 @@ class AdminController extends GetxController {
   Future<void> toggleBookingStatus(Map<String, String> booking) async {
     final id = booking['id'] ?? '';
     if (id.isEmpty) return;
-    await _firestore.updateBookingStatus(id, booking['status'] == 'Pending' ? 'confirmed' : 'pending');
+    await _firestore.updateBookingStatus(
+      id,
+      booking['status'] == 'Pending' ? 'confirmed' : 'pending',
+    );
   }
 
   int preBookingCountForBus(BusModel bus) {
@@ -395,7 +488,10 @@ class AdminController extends GetxController {
 
   Future<void> addBooking(String name, String phone, String method) async {
     if (buses.isEmpty || selectedSeats.isEmpty) return;
-    final bus = buses.firstWhere((b) => b.id == selectedBusId, orElse: () => buses.first);
+    final bus = buses.firstWhere(
+      (b) => b.id == selectedBusId,
+      orElse: () => buses.first,
+    );
     if (!bus.canIssueCounterTicket()) {
       showAdminSnackbar(
         'Counter Booking Locked',
@@ -405,8 +501,12 @@ class AdminController extends GetxController {
       return;
     }
     await _firestore.createPosBooking(
-      bus: bus, travelDate: bus.activeTripDate(), seats: selectedSeats.toList()..sort(),
-      passengerName: name, passengerPhone: phone, paymentMethod: method,
+      bus: bus,
+      travelDate: bus.activeTripDate(),
+      seats: selectedSeats.toList()..sort(),
+      passengerName: name,
+      passengerPhone: phone,
+      paymentMethod: method,
     );
     selectedSeats.clear();
     update();
