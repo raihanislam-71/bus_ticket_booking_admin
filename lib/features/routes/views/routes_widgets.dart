@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/bus_schedule_helper.dart';
 import '../../admin/models/bus_model.dart';
 
 class MobileRouteRow extends StatelessWidget {
@@ -50,7 +51,7 @@ class MobileRouteRow extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            '${bus.name} \u00B7 ${bus.departure}',
+            '${routeTimeRange(bus)} \u00B7 ${routeDateLabel(bus, DateTime.now())}',
             style: const TextStyle(fontSize: 12, color: AppColors.muted),
           ),
           const SizedBox(height: 8),
@@ -68,6 +69,18 @@ class MobileRouteRow extends StatelessWidget {
       ),
     );
   }
+}
+
+String routeTimeRange(BusModel bus) {
+  final arrival = bus.arrival.trim();
+  return arrival.isEmpty ? bus.departure : '${bus.departure} \u2013 $arrival';
+}
+
+String routeDateLabel(BusModel bus, DateTime now) {
+  final nextTrip = bus.nextDeparture(now)?.departureAt;
+  return nextTrip == null
+      ? 'No upcoming trip'
+      : BusScheduleHelper.formatDisplayDate(nextTrip);
 }
 
 class RouteTableHeader extends StatelessWidget {

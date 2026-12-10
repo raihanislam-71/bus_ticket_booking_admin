@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../admin/controllers/admin_controller.dart';
+import '../../admin/models/bus_model.dart';
 import 'routes_header.dart';
 import 'routes_widgets.dart';
 
@@ -14,11 +15,13 @@ class RoutesView extends StatelessWidget {
   Widget build(BuildContext context) {
     return GetBuilder<AdminController>(
       builder: (c) {
+        final now = DateTime.now();
         final buses = c.buses
             .where(
               (b) => c.routeFilter == 'All Routes' || b.route == c.routeFilter,
             )
-            .toList();
+            .toList()
+          ..sort((a, b) => BusModel.compareByNextDeparture(a, b, now));
         final routes = [
           'All Routes',
           ...c.buses.map((bus) => bus.route).toSet(),
@@ -71,8 +74,8 @@ class RoutesView extends StatelessWidget {
                         ),
                         columns: const [
                           DataColumn(label: RouteTableHeader('ACTIVE ROUTE')),
-                          DataColumn(label: RouteTableHeader('ACTIVE COACH')),
-                          DataColumn(label: RouteTableHeader('DEPARTURE')),
+                          DataColumn(label: RouteTableHeader('START & END TIME')),
+                          DataColumn(label: RouteTableHeader('DATE')),
                           DataColumn(label: RouteTableHeader('SEATS SOLD')),
                           DataColumn(label: RouteTableHeader('STATUS')),
                           DataColumn(
@@ -96,22 +99,22 @@ class RoutesView extends StatelessWidget {
                                 ),
                                 DataCell(
                                   Text(
-                                    b.name,
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      color: AppColors.text,
-                                    ),
-                                  ),
-                                ),
-                                DataCell(
-                                  Text(
-                                    b.departure,
+                                    routeTimeRange(b),
                                     style: const TextStyle(
                                       fontSize: 13,
                                       color: AppColors.muted,
                                       fontFeatures: [
                                         FontFeature.tabularFigures(),
                                       ],
+                                    ),
+                                  ),
+                                ),
+                                DataCell(
+                                  Text(
+                                    routeDateLabel(b, now),
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: AppColors.muted,
                                     ),
                                   ),
                                 ),
