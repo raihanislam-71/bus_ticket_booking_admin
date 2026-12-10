@@ -11,6 +11,7 @@ import '../models/coupon_model.dart';
 class CouponsController extends GetxController {
   final AdminConfigFirestoreService _service = AdminConfigFirestoreService();
   final List<CouponModel> coupons = [];
+  CouponModel? editingCoupon;
   StreamSubscription<List<Map<String, dynamic>>>? _sub;
   Timer? _statusTimer;
 
@@ -30,7 +31,7 @@ class CouponsController extends GetxController {
     _sub = _service.watchCoupons().listen((docs) {
       coupons
         ..clear()
-        ..addAll(docs.map(_mapCoupon));
+        ..addAll(docs.map(CouponModel.fromFirestore));
       _refreshCouponStatuses();
     }, onError: (e) => debugPrint('Coupons stream error: $e'));
   }
@@ -39,38 +40,6 @@ class CouponsController extends GetxController {
     _sub?.cancel();
     coupons.clear();
     update();
-  }
-
-  CouponModel _mapCoupon(Map<String, dynamic> d) {
-    final code = (d['code'] as String?) ?? (d['docId'] as String?) ?? '';
-    final campaign = (d['campaign'] as String?) ?? 'Campaign';
-    final discountType = (d['discountType'] as String?) ?? 'fixed';
-    final discountValue = (d['discountValue'] as num?)?.toInt() ?? 0;
-    final used = (d['usedCount'] as num?)?.toInt() ?? 0;
-    final total = (d['totalLimit'] as num?)?.toInt() ?? 500;
-    final startTs = d['startDateTime'];
-    final endTs = d['endDateTime'] ?? d['expiresAt'];
-    final start = startTs is Timestamp ? startTs.toDate() : null;
-    final end = endTs is Timestamp ? endTs.toDate() : null;
-    final status =
-        (d['status'] as String?) ??
-        ((d['isActive'] as bool?) == false ? 'Paused' : 'Active');
-    final discountLabel = discountType == 'percent'
-        ? '$discountValue% Off'
-        : '৳$discountValue Flat Discount';
-    final conditions = (d['conditionsLabel'] as String?) ?? 'All Routes';
-
-    return CouponModel(
-      code: code,
-      campaign: campaign,
-      discountLabel: discountLabel,
-      usageLabel: '$used / $total used',
-      conditionsLabel: conditions,
-      status: status,
-      isAmberBadge: (d['isAmberBadge'] as bool?) ?? true,
-      startDateTime: start,
-      endDateTime: end,
-    );
   }
 
   @override
@@ -97,6 +66,16 @@ class CouponsController extends GetxController {
 
   int get activeCount => coupons.where((c) => c.status == 'Active').length;
 
+  void editCoupon(CouponModel coupon) {
+    editingCoupon = coupon;
+    update();
+  }
+
+  void cancelCouponEdit() {
+    editingCoupon = null;
+    update();
+  }
+
   Future<void> toggleStatus(CouponModel coupon) async {
     if (coupon.status == 'Expired') return;
     final now = DateTime.now();
@@ -120,10 +99,11 @@ class CouponsController extends GetxController {
     await _service.deleteCoupon(coupon.code);
   }
 
-  bool publishCoupon({
+  Future<bool> publishCoupon({
     required String code,
     required String campaign,
     required String value,
+    required String discountType,
     required String minSpend,
     required String route,
     required String coachClass,
@@ -131,9 +111,10 @@ class CouponsController extends GetxController {
     required String endTime,
     required String totalLimit,
     required String userLimit,
+    required String userRule,
     required DateTime startDateTime,
     required DateTime endDateTime,
-  }) {
+  }) async {
     final cleanCode = code.trim().toUpperCase();
     final cleanVal = int.tryParse(value.trim());
     if (cleanCode.isEmpty || cleanVal == null || campaign.trim().isEmpty) {
@@ -151,35 +132,51 @@ class CouponsController extends GetxController {
     final total = int.tryParse(totalLimit.trim()) ?? 500;
     final perUser = int.tryParse(userLimit.trim()) ?? 1;
     final scope = coachClass == 'All Coaches' ? route : '$route · $coachClass';
+    final editing = editingCoupon;
     final now = DateTime.now();
     final status = now.isBefore(startDateTime)
         ? 'Scheduled'
         : now.isAfter(endDateTime)
         ? 'Expired'
+        : editing?.status == 'Paused'
+        ? 'Paused'
         : 'Active';
 
-    _service.saveCoupon(cleanCode, {
+    final couponCode = editing?.code ?? cleanCode;
+    final data = {
       'code': cleanCode,
       'campaign': campaign.trim(),
-      'discountType': 'fixed',
+      'discountType': discountType,
       'discountValue': cleanVal,
       'minSpend': min,
       'route': route,
       'coachClass': coachClass,
+      'userRule': userRule,
       'totalLimit': total,
-      'usedCount': 0,
+      'usedCount': editing?.usedCount ?? 0,
       'userLimit': perUser,
       'conditionsLabel':
-          'Min Spend ৳$min · $scope · $perUser per user · $startTime → $endTime',
+          'Min Spend ৳$min · $scope · $userRule · $perUser per user · $startTime → $endTime',
       'status': status,
       'isActive': status == 'Active',
-      'isAmberBadge': coupons.length.isEven,
+      'isAmberBadge': editing?.isAmberBadge ?? coupons.length.isEven,
       'startDateTime': Timestamp.fromDate(startDateTime),
       'endDateTime': Timestamp.fromDate(endDateTime),
       'expiresAt': Timestamp.fromDate(endDateTime),
-      'createdAt': FieldValue.serverTimestamp(),
-    });
-    Get.snackbar('Coupon published', '$cleanCode synced to Firebase.');
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+    if (editing == null) {
+      data['createdAt'] = FieldValue.serverTimestamp();
+      await _service.saveCoupon(couponCode, data);
+    } else {
+      await _service.updateCoupon(couponCode, data);
+      editingCoupon = null;
+      update();
+    }
+    Get.snackbar(
+      editing == null ? 'Coupon published' : 'Coupon updated',
+      '$couponCode synced to Firebase.',
+    );
     return true;
   }
 }

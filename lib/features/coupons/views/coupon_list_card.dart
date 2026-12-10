@@ -10,11 +10,13 @@ class CouponListCard extends StatelessWidget {
     super.key,
     required this.coupons,
     required this.onToggleStatus,
+    required this.onEdit,
     required this.onDelete,
   });
 
   final List<CouponModel> coupons;
   final ValueChanged<CouponModel> onToggleStatus;
+  final ValueChanged<CouponModel> onEdit;
   final ValueChanged<CouponModel> onDelete;
 
   @override
@@ -52,6 +54,7 @@ class CouponListCard extends StatelessWidget {
             CouponItemCard(
               coupon: coupons[i],
               onToggle: () => onToggleStatus(coupons[i]),
+              onEdit: () => onEdit(coupons[i]),
               onDelete: () => onDelete(coupons[i]),
             ),
             if (i < coupons.length - 1) const SizedBox(height: 12),

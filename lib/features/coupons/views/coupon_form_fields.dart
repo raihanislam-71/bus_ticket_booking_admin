@@ -1,3 +1,5 @@
+// ignore_for_file: deprecated_member_use
+
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -15,6 +17,7 @@ Widget couponInput(
   TextEditingController controller, {
   String? hint,
   bool number = false,
+  bool readOnly = false,
 }) => Column(
   crossAxisAlignment: CrossAxisAlignment.start,
   children: [
@@ -30,6 +33,7 @@ Widget couponInput(
     const SizedBox(height: 5),
     TextField(
       controller: controller,
+      readOnly: readOnly,
       keyboardType: number ? TextInputType.number : null,
       style: const TextStyle(fontSize: 13, color: AppColors.text),
       decoration: couponFieldDecoration(hint: hint),
@@ -92,3 +96,18 @@ InputDecoration couponFieldDecoration({String? hint}) => InputDecoration(
     borderSide: const BorderSide(color: AppColors.blue),
   ),
 );
+
+class CouponSectionLabel extends StatelessWidget {
+  const CouponSectionLabel({super.key, required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: const TextStyle(
+      fontSize: 11,
+      fontWeight: FontWeight.w500,
+      color: AppColors.amber,
+    ),
+  );
+}

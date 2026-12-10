@@ -1,19 +1,21 @@
 // ignore_for_file: deprecated_member_use
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
-import '../../../core/constants/app_colors.dart';
-import '../../admin/controllers/admin_controller.dart';
+import 'package:flutter/material.dart';
+
 import '../controllers/coupons_controller.dart';
-import 'coupon_campaign_field.dart';
+import '../models/coupon_model.dart';
 import 'coupon_date_time_field.dart';
-import 'coupon_form_fields.dart';
-import 'coupon_schedule_fields.dart';
+import 'coupon_builder_form.dart';
 
 class CouponBuilderCard extends StatefulWidget {
-  const CouponBuilderCard({super.key, required this.controller});
+  const CouponBuilderCard({
+    super.key,
+    required this.controller,
+    this.editingCoupon,
+  });
 
   final CouponsController controller;
+  final CouponModel? editingCoupon;
 
   @override
   State<CouponBuilderCard> createState() => _CouponBuilderCardState();
@@ -25,38 +27,59 @@ class _CouponBuilderCardState extends State<CouponBuilderCard> {
   final _minSpend = TextEditingController();
   final _totalLimit = TextEditingController();
   final _userLimit = TextEditingController();
-  final _customCampaign = TextEditingController();
+  final _campaignName = TextEditingController();
   DateTime _start = DateTime.now();
   DateTime _end = DateTime.now().add(const Duration(days: 7));
-
   String _campaign = 'Pohela Boishakh';
   String _route = 'All Routes';
   String _coach = 'All Coaches';
   String _userRule = 'All Users';
 
   @override
+  void initState() {
+    super.initState();
+    final coupon = widget.editingCoupon;
+    if (coupon == null) return;
+    _code.text = coupon.code;
+    _value.text = coupon.discountValue.toString();
+    _minSpend.text = coupon.minSpend.toString();
+    _totalLimit.text = coupon.totalLimit.toString();
+    _userLimit.text = coupon.userLimit.toString();
+    _campaignName.text = coupon.campaign;
+    _campaign = 'Custom';
+    _route = coupon.route;
+    _coach = coupon.coachClass;
+    _userRule = coupon.userRule;
+    _start = coupon.startDateTime ?? _start;
+    _end = coupon.endDateTime ?? _end;
+  }
+
+  @override
   void dispose() {
-    for (final c in [
+    for (final field in [
       _code,
       _value,
       _minSpend,
       _totalLimit,
       _userLimit,
-      _customCampaign,
+      _campaignName,
     ]) {
-      c.dispose();
+      field.dispose();
     }
     super.dispose();
   }
 
-  void _publish() {
-    final published = widget.controller.publishCoupon(
+  Future<void> _publish() async {
+    final isEditing = widget.editingCoupon != null;
+    final saved = await widget.controller.publishCoupon(
       code: _code.text,
-      campaign: _campaign == 'Custom' ? _customCampaign.text.trim() : _campaign,
+      campaign: _campaign == 'Custom' ? _campaignName.text.trim() : _campaign,
       value: _value.text,
+      discountType: widget.editingCoupon?.discountType ?? 'fixed',
       minSpend: _minSpend.text,
       route: _route,
       coachClass: _coach,
+      userRule: _userRule,
       startTime: couponDateLabel(_start),
       endTime: couponDateLabel(_end),
       totalLimit: _totalLimit.text,
@@ -64,120 +87,35 @@ class _CouponBuilderCardState extends State<CouponBuilderCard> {
       startDateTime: _start,
       endDateTime: _end,
     );
-    if (published) {
+    if (saved && !isEditing) {
       _code.clear();
-      _customCampaign.clear();
+      _campaignName.clear();
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Create New Coupon',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              color: AppColors.text,
-            ),
-          ),
-          const SizedBox(height: 16),
-          const Text(
-            'Coupon Information',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
-              color: AppColors.amber,
-            ),
-          ),
-          const SizedBox(height: 10),
-          couponPair(
-            couponInput('Coupon Code', _code, hint: 'POHELA2026'),
-            couponInput('Discount Amount (\u09F3)', _value, number: true),
-          ),
-          const SizedBox(height: 12),
-          CouponCampaignField(
-            customName: _customCampaign,
-            onCustomChanged: () => setState(() => _campaign = 'Custom'),
-            onSuggestionSelected: (value) => setState(() => _campaign = value),
-          ),
-          const Divider(height: 28, color: AppColors.outlineVariant),
-          const Text(
-            'Eligibility & Conditions',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
-              color: AppColors.amber,
-            ),
-          ),
-          const SizedBox(height: 10),
-          couponPair(
-            couponInput('Min Spend (\u09F3)', _minSpend, number: true, hint: '0'),
-            GetBuilder<AdminController>(
-              builder: (admin) {
-                final routes = [
-                  'All Routes',
-                  ...admin.buses.map((b) => b.route).where((r) => r.isNotEmpty).toSet(),
-                ];
-                final currentRoute = routes.contains(_route) ? _route : 'All Routes';
-                return couponDropdown(
-                  'Applicable Route',
-                  currentRoute,
-                  routes,
-                  (v) => setState(() => _route = v),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 10),
-          couponPair(
-            couponDropdown('Coach Class', _coach, [
-              'All Coaches',
-              'AC',
-              'Non AC',
-              'AC Sleeper',
-            ], (v) => setState(() => _coach = v)),
-            couponDropdown('User Rule', _userRule, [
-              'All Users',
-              'First-Time Users Only',
-            ], (v) => setState(() => _userRule = v)),
-          ),
-          CouponScheduleFields(
-            start: _start,
-            end: _end,
-            onStartChanged: (value) => setState(() => _start = value),
-            onEndChanged: (value) => setState(() => _end = value),
-            totalLimit: _totalLimit,
-            userLimit: _userLimit,
-          ),
-          const SizedBox(height: 18),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: _publish,
-              icon: const Icon(Icons.publish, size: 18),
-              label: const Text('Publish Coupon'),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.blue,
-                foregroundColor: AppColors.text,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => CouponBuilderForm(
+    editingCoupon: widget.editingCoupon,
+    code: _code,
+    value: _value,
+    minSpend: _minSpend,
+    totalLimit: _totalLimit,
+    userLimit: _userLimit,
+    campaignName: _campaignName,
+    campaign: _campaign,
+    route: _route,
+    coach: _coach,
+    userRule: _userRule,
+    start: _start,
+    end: _end,
+    onCampaignChanged: () => setState(() => _campaign = 'Custom'),
+    onCampaignSelected: (value) => setState(() => _campaign = value),
+    onRouteChanged: (value) => setState(() => _route = value),
+    onCoachChanged: (value) => setState(() => _coach = value),
+    onUserRuleChanged: (value) => setState(() => _userRule = value),
+    onStartChanged: (value) => setState(() => _start = value),
+    onEndChanged: (value) => setState(() => _end = value),
+    onPublish: _publish,
+    onCancel: widget.controller.cancelCouponEdit,
+  );
 }

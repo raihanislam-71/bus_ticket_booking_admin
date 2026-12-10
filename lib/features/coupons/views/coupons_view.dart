@@ -21,9 +21,21 @@ class CouponsView extends StatelessWidget {
       builder: (c) => GetBuilder<AdminController>(
         autoRemove: false,
         builder: (admin) {
-          final redemptions = admin.rawBookings
-              .where((b) => (b['couponCode'] as String?)?.isNotEmpty == true)
-              .length;
+          final usageByCode = <String, int>{};
+          for (final b in admin.rawBookings) {
+            if ((b['status'] as String?)?.toLowerCase() == 'cancelled') continue;
+            final code = (b['couponCode'] as String?)?.trim().toUpperCase() ?? '';
+            if (code.isNotEmpty) {
+              usageByCode[code] = (usageByCode[code] ?? 0) + 1;
+            }
+          }
+          final couponsWithUsage = c.coupons.map((coupon) {
+            final liveUsed = usageByCode[coupon.code.trim().toUpperCase()] ?? 0;
+            return liveUsed > coupon.usedCount
+                ? coupon.withUsedCount(liveUsed)
+                : coupon;
+          }).toList();
+          final redemptions = usageByCode.values.fold<int>(0, (a, b) => a + b);
           final discountTotal = admin.rawBookings.fold<int>(
             0,
             (sum, b) => sum + ((b['discountAmount'] as num?)?.toInt() ?? 0),
@@ -40,11 +52,16 @@ class CouponsView extends StatelessWidget {
               LayoutBuilder(
                 builder: (context, constraints) {
                   final listCard = CouponListCard(
-                    coupons: c.coupons,
+                    coupons: couponsWithUsage,
                     onToggleStatus: c.toggleStatus,
+                    onEdit: c.editCoupon,
                     onDelete: c.deleteCoupon,
                   );
-                  final builderCard = CouponBuilderCard(controller: c);
+                  final builderCard = CouponBuilderCard(
+                    key: ValueKey(c.editingCoupon?.code ?? 'new-coupon'),
+                    controller: c,
+                    editingCoupon: c.editingCoupon,
+                  );
                   if (constraints.maxWidth < 1020) {
                     return Column(
                       children: [
