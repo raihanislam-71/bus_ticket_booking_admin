@@ -97,51 +97,73 @@ class FleetSeatMap extends StatelessWidget {
     final rows = (mainSeats / cols).ceil();
     final totalCols = cols == 3 ? 4 : 5;
     final aisleIdx = cols == 3 ? 1 : 2;
+    const gap = 8.0;
+    final seatHeight = cols == 3 ? 28.0 : 36.0;
 
-    int seatId = 1;
-    final rowWidgets = <Widget>[];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final slotWidth = (constraints.maxWidth - 4 * gap) / 5;
+        int seatId = 1;
+        final rowWidgets = <Widget>[];
 
-    for (int r = 0; r < rows; r++) {
-      final cells = <Widget>[];
-      for (int c = 0; c < totalCols; c++) {
-        if (c == aisleIdx || seatId > mainSeats) {
-          cells.add(const Expanded(child: SizedBox(height: 36)));
-        } else {
-          final id = seatId++;
-          cells.add(Expanded(child: _seatButton(id)));
+        Widget buildRow(List<Widget> cells) => Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: cells,
+        );
+
+        for (int r = 0; r < rows; r++) {
+          final cells = <Widget>[];
+          for (int c = 0; c < totalCols; c++) {
+            if (c == aisleIdx || seatId > mainSeats) {
+              cells.add(SizedBox(width: slotWidth, height: seatHeight));
+            } else {
+              final id = seatId++;
+              cells.add(
+                SizedBox(
+                  width: slotWidth,
+                  child: _seatButton(id, height: seatHeight),
+                ),
+              );
+            }
+            if (c < totalCols - 1) cells.add(const SizedBox(width: gap));
+          }
+          rowWidgets.add(buildRow(cells));
+          rowWidgets.add(const SizedBox(height: gap));
         }
-        if (c < totalCols - 1) cells.add(const SizedBox(width: 8));
-      }
-      rowWidgets.add(Row(children: cells));
-      rowWidgets.add(const SizedBox(height: 8));
-    }
 
-    if (seatId <= bus.seats) {
-      final lastCells = <Widget>[];
-      final fillAisle = lastRow == totalCols;
-      for (int c = 0; c < totalCols; c++) {
-        if ((!fillAisle && c == aisleIdx) || seatId > bus.seats) {
-          lastCells.add(const Expanded(child: SizedBox(height: 36)));
-        } else {
-          final id = seatId++;
-          lastCells.add(Expanded(child: _seatButton(id)));
+        if (seatId <= bus.seats) {
+          final lastCells = <Widget>[];
+          final fillAisle = lastRow == totalCols;
+          for (int c = 0; c < totalCols; c++) {
+            if ((!fillAisle && c == aisleIdx) || seatId > bus.seats) {
+              lastCells.add(SizedBox(width: slotWidth, height: seatHeight));
+            } else {
+              final id = seatId++;
+              lastCells.add(
+                SizedBox(
+                  width: slotWidth,
+                  child: _seatButton(id, height: seatHeight),
+                ),
+              );
+            }
+            if (c < totalCols - 1) lastCells.add(const SizedBox(width: gap));
+          }
+          rowWidgets.add(buildRow(lastCells));
         }
-        if (c < totalCols - 1) lastCells.add(const SizedBox(width: 8));
-      }
-      rowWidgets.add(Row(children: lastCells));
-    }
 
-    return Column(children: rowWidgets);
+        return Column(children: rowWidgets);
+      },
+    );
   }
 
-  Widget _seatButton(int id) {
+  Widget _seatButton(int id, {double height = 36}) {
     final isBooked = bus.bookedSeatNumbers.contains(id);
     final isSelected = selectedSeats.contains(id);
     return InkWell(
       onTap: isBooked ? null : () => onSelectSeat(id),
       borderRadius: BorderRadius.circular(6),
       child: Container(
-        height: 36,
+        height: height,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: isBooked

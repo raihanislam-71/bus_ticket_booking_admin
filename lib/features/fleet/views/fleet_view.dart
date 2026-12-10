@@ -1,4 +1,6 @@
 // ignore_for_file: deprecated_member_use
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -9,6 +11,7 @@ import '../../pos/views/pos_checkout_card.dart';
 import '../../pos/views/pos_ticket_actions.dart';
 import 'fleet_bus_card.dart';
 import 'fleet_delete_dialog.dart';
+import 'fleet_search_bar.dart';
 import 'fleet_seat_map.dart';
 
 class FleetView extends StatefulWidget {
@@ -21,55 +24,91 @@ class FleetView extends StatefulWidget {
 class _FleetViewState extends State<FleetView> {
   final _name = TextEditingController();
   final _phone = TextEditingController();
+  final _fromCtrl = TextEditingController();
+  final _toCtrl = TextEditingController();
+  String _coachType = 'All';
   PosReceipt? _receipt;
 
   @override
   void dispose() {
     _name.dispose();
     _phone.dispose();
+    _fromCtrl.dispose();
+    _toCtrl.dispose();
     super.dispose();
+  }
+
+  List<BusModel> _filterBuses(List<BusModel> all) {
+    final fromQ = _fromCtrl.text.trim().toLowerCase();
+    final toQ = _toCtrl.text.trim().toLowerCase();
+    final now = DateTime.now();
+    return all.where((b) {
+      final parts = b.route.split(RegExp(r'\s*(?:→|->)\s*'));
+      final fromPlace = parts.isNotEmpty ? parts.first.toLowerCase() : '';
+      final toPlace = parts.length > 1 ? parts.last.toLowerCase() : '';
+      final fromOk = fromQ.isEmpty ||
+          fromPlace.contains(fromQ) ||
+          b.name.toLowerCase().contains(fromQ);
+      final toOk = toQ.isEmpty || toPlace.contains(toQ);
+      final coachOk = _coachType == 'All' || b.coachClass == _coachType;
+      return fromOk && toOk && coachOk;
+    }).toList()
+      ..sort((a, b) => BusModel.compareByNextDeparture(a, b, now));
   }
 
   @override
   Widget build(BuildContext context) {
     return GetBuilder<AdminController>(
       builder: (c) {
-        final filtered = c.buses
-            .where((b) => b.name.toLowerCase().contains(c.search))
-            .toList();
+        final filtered = _filterBuses(c.buses);
         if (c.buses.isEmpty) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _FleetHeader(onAddBus: () => c.go('addbus')),
+              _FleetHeader(searchBar: _buildSearchBar()),
               const SizedBox(height: 22),
               const Center(child: Text('No buses in the fleet.')),
             ],
           );
         }
         final activeBus = c.buses.firstWhere(
-          (b) => b.name == c.selectedBus,
-          orElse: () => c.buses.first,
+          (b) => b.id == c.selectedBusId,
+          orElse: () => filtered.isNotEmpty ? filtered.first : c.buses.first,
         );
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _FleetHeader(onAddBus: () => c.go('addbus')),
+            _FleetHeader(searchBar: _buildSearchBar()),
             const SizedBox(height: 22),
             LayoutBuilder(
               builder: (context, constraints) {
-                final cards = Column(
-                  children: [
-                    for (final bus in filtered)
-                      FleetBusCard(
-                        bus: bus,
-                        active: c.selectedBus == bus.name,
-                        onTap: () => _selectBus(c, bus),
-                        onLongPress: () => _confirmDelete(c, bus),
-                      ),
-                  ],
-                );
+                final cards = filtered.isEmpty
+                    ? Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(24),
+                        decoration: BoxDecoration(
+                          color: AppColors.card,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.outlineVariant),
+                        ),
+                        child: const Text(
+                          'No buses match your Start, End, or Coach Type filter.',
+                          style: TextStyle(color: AppColors.muted),
+                        ),
+                      )
+                    : Column(
+                        children: [
+                          for (final bus in filtered)
+                            FleetBusCard(
+                              bus: bus,
+                              active: c.selectedBusId == bus.id,
+                              preBookingCount: c.preBookingCountForBus(bus),
+                              onTap: () => _selectBus(c, bus),
+                              onLongPress: () => _handleLongPress(c, bus),
+                            ),
+                        ],
+                      );
                 final seatMap = FleetSeatMap(
                   bus: activeBus,
                   selectedSeats: c.selectedSeats,
@@ -101,10 +140,38 @@ class _FleetViewState extends State<FleetView> {
                   );
                 }
 
+                final desktopListHeight = math.max(
+                  920.0,
+                  MediaQuery.sizeOf(context).height - 130,
+                );
+                final scrollableCards = filtered.isEmpty
+                    ? cards
+                    : SizedBox(
+                        height: desktopListHeight,
+                        child: ScrollConfiguration(
+                          behavior: ScrollConfiguration.of(
+                            context,
+                          ).copyWith(scrollbars: false),
+                          child: ListView.builder(
+                            itemCount: filtered.length,
+                            itemBuilder: (_, index) {
+                              final bus = filtered[index];
+                              return FleetBusCard(
+                                bus: bus,
+                                active: c.selectedBusId == bus.id,
+                                preBookingCount: c.preBookingCountForBus(bus),
+                                onTap: () => _selectBus(c, bus),
+                                onLongPress: () => _handleLongPress(c, bus),
+                              );
+                            },
+                          ),
+                        ),
+                      );
+
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(flex: 7, child: cards),
+                    Expanded(flex: 7, child: scrollableCards),
                     const SizedBox(width: 16),
                     Expanded(flex: 5, child: operations),
                   ],
@@ -117,9 +184,36 @@ class _FleetViewState extends State<FleetView> {
     );
   }
 
+  Widget _buildSearchBar() => FleetSearchBar(
+    fromCtrl: _fromCtrl,
+    toCtrl: _toCtrl,
+    coachType: _coachType,
+    hasFilters:
+        _fromCtrl.text.isNotEmpty ||
+        _toCtrl.text.isNotEmpty ||
+        _coachType != 'All',
+    onCoachTypeChanged: (v) => setState(() => _coachType = v),
+    onChanged: () => setState(() {}),
+    onClear: () => setState(() {
+      _fromCtrl.clear();
+      _toCtrl.clear();
+      _coachType = 'All';
+    }),
+  );
+
   void _selectBus(AdminController controller, BusModel bus) {
     controller.selectBus(bus);
     setState(() => _receipt = null);
+  }
+
+  Future<void> _handleLongPress(AdminController controller, BusModel bus) async {
+    final action = await showFleetActionDialog(context, bus.name);
+    if (!mounted) return;
+    if (action == FleetCardAction.edit) {
+      controller.startEditBus(bus);
+    } else if (action == FleetCardAction.delete) {
+      await _confirmDelete(controller, bus);
+    }
   }
 
   Future<void> _confirmDelete(AdminController controller, BusModel bus) async {
@@ -132,15 +226,15 @@ class _FleetViewState extends State<FleetView> {
 }
 
 class _FleetHeader extends StatelessWidget {
-  const _FleetHeader({required this.onAddBus});
+  const _FleetHeader({required this.searchBar});
 
-  final VoidCallback onAddBus;
+  final Widget searchBar;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final compact = constraints.maxWidth < 680;
+        final compact = constraints.maxWidth < 860;
         const titleBlock = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -161,24 +255,10 @@ class _FleetHeader extends StatelessWidget {
           ],
         );
 
-        final button = FilledButton.icon(
-          onPressed: onAddBus,
-          icon: const Icon(Icons.add, size: 18),
-          label: const Text('Add New Bus'),
-          style: FilledButton.styleFrom(
-            backgroundColor: AppColors.blue,
-            foregroundColor: AppColors.text,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-          ),
-        );
-
         if (compact) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [titleBlock, const SizedBox(height: 14), button],
+            children: [titleBlock, const SizedBox(height: 14), searchBar],
           );
         }
 
@@ -187,7 +267,7 @@ class _FleetHeader extends StatelessWidget {
           children: [
             const Expanded(child: titleBlock),
             const SizedBox(width: 16),
-            button,
+            searchBar,
           ],
         );
       },
