@@ -64,14 +64,14 @@ class BookingsCoachGroup extends StatelessWidget {
                 Text(
                   busName,
                   style: const TextStyle(
-                    fontSize: 16,
+                    fontSize: 18,
                     fontWeight: FontWeight.w600,
                     color: AppColors.text,
                   ),
                 ),
                 Text(
                   subtitle,
-                  style: const TextStyle(fontSize: 11, color: AppColors.muted),
+                  style: const TextStyle(fontSize: 14, color: AppColors.muted),
                 ),
               ],
             ),

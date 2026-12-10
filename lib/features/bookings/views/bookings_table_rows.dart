@@ -23,6 +23,9 @@ class BookingsDesktopTable extends StatelessWidget {
             ? 760.0
             : constraints.maxWidth;
         return SingleChildScrollView(
+          key: PageStorageKey<String>(
+            'bookings-table-${rows.isEmpty ? '' : rows.first['id'] ?? ''}',
+          ),
           scrollDirection: Axis.horizontal,
           child: ConstrainedBox(
             constraints: BoxConstraints(minWidth: tableWidth),

@@ -19,11 +19,11 @@ class BookingsHeaderAndFilters extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final allCount = controller.bookings.length;
-    final confirmedCount = controller.bookings
+    final allCount = controller.upcomingBookings.length;
+    final confirmedCount = controller.upcomingBookings
         .where((b) => b['status'] == 'Confirmed')
         .length;
-    final pendingCount = controller.bookings
+    final pendingCount = controller.upcomingBookings
         .where((b) => b['status'] == 'Pending')
         .length;
 

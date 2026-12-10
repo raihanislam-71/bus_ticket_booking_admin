@@ -15,7 +15,9 @@ class FleetInfoPill extends StatelessWidget {
     decoration: BoxDecoration(
       color: AppColors.raised,
       borderRadius: BorderRadius.circular(999),
-      border: Border.all(color: AppColors.outlineVariant.withValues(alpha: 0.6)),
+      border: Border.all(
+        color: AppColors.outlineVariant.withValues(alpha: 0.6),
+      ),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -99,7 +101,11 @@ class FleetRouteBlock extends StatelessWidget {
         const SizedBox(height: 6),
         Row(
           children: [
-            const Icon(Icons.edit_road_outlined, size: 15, color: AppColors.outline),
+            const Icon(
+              Icons.edit_road_outlined,
+              size: 15,
+              color: AppColors.outline,
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -177,39 +183,35 @@ class FleetCardFooter extends StatelessWidget {
   final bool active;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-    children: [
-      Expanded(
-        child: Row(
-          children: [
-            const Icon(Icons.groups_outlined, size: 17, color: AppColors.blue),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text.rich(
-                TextSpan(
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.muted,
-                    fontFeatures: [FontFeature.tabularFigures()],
-                  ),
-                  children: [
-                    _boldNum('$empty '),
-                    const TextSpan(text: 'Empty  \u00B7  '),
-                    _boldNum('$booked '),
-                    const TextSpan(text: 'Booked  \u00B7  '),
-                    _boldNum('$preBooked '),
-                    const TextSpan(text: 'Pre-booked'),
-                  ],
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final stats = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.groups_outlined, size: 17, color: AppColors.blue),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text.rich(
+              TextSpan(
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.muted,
+                  fontFeatures: [FontFeature.tabularFigures()],
                 ),
-                overflow: TextOverflow.ellipsis,
+                children: [
+                  _boldNum('$empty '),
+                  const TextSpan(text: 'Empty  \u00B7  '),
+                  _boldNum('$booked '),
+                  const TextSpan(text: 'Booked  \u00B7  '),
+                  _boldNum('$preBooked '),
+                  const TextSpan(text: 'Pre-booked'),
+                ],
               ),
             ),
-          ],
-        ),
-      ),
-      const SizedBox(width: 10),
-      Container(
+          ),
+        ],
+      );
+      final action = Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
           color: active ? AppColors.blue : AppColors.outlineVariant,
@@ -230,15 +232,31 @@ class FleetCardFooter extends StatelessWidget {
             const Icon(Icons.arrow_forward, size: 14, color: Colors.white),
           ],
         ),
-      ),
-    ],
+      );
+
+      if (constraints.maxWidth < 520) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            stats,
+            const SizedBox(height: 10),
+            Align(alignment: Alignment.centerRight, child: action),
+          ],
+        );
+      }
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Flexible(child: stats),
+          const SizedBox(width: 10),
+          action,
+        ],
+      );
+    },
   );
 
   TextSpan _boldNum(String text) => TextSpan(
     text: text,
-    style: const TextStyle(
-      fontWeight: FontWeight.w700,
-      color: AppColors.text,
-    ),
+    style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.text),
   );
 }
