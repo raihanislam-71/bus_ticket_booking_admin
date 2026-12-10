@@ -16,6 +16,7 @@ class CounterAdminsView extends StatelessWidget {
       Get.put(CounterAdminsController());
     }
     return GetBuilder<CounterAdminsController>(
+      autoRemove: false,
       builder: (c) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

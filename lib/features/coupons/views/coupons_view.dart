@@ -17,7 +17,9 @@ class CouponsView extends StatelessWidget {
       Get.put(CouponsController());
     }
     return GetBuilder<CouponsController>(
+      autoRemove: false,
       builder: (c) => GetBuilder<AdminController>(
+        autoRemove: false,
         builder: (admin) {
           final redemptions = admin.rawBookings
               .where((b) => (b['couponCode'] as String?)?.isNotEmpty == true)
