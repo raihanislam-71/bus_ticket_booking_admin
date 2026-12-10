@@ -61,7 +61,7 @@ class AdminShell extends StatelessWidget {
                         transitionBuilder: (child, animation) =>
                             FadeTransition(opacity: animation, child: child),
                         child: KeyedSubtree(
-                          key: ValueKey(c.page),
+                          key: ValueKey('${c.page}_${c.editingBus?.id ?? ''}'),
                           child: _page(c),
                         ),
                       ),
