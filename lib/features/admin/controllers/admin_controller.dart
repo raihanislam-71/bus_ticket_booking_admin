@@ -15,6 +15,7 @@ import '../../counter_admins/controllers/counter_admins_controller.dart';
 import '../../coupons/controllers/coupons_controller.dart';
 import '../../notices/controllers/notices_controller.dart';
 import '../../payments/controllers/payments_controller.dart';
+import '../../support/controllers/support_controller.dart';
 import '../models/bus_model.dart';
 
 class AdminController extends GetxController {
@@ -114,6 +115,9 @@ class AdminController extends GetxController {
     }
     if (Get.isRegistered<CounterAdminsController>() && isMainAdmin) {
       Get.find<CounterAdminsController>().startSync();
+    }
+    if (Get.isRegistered<SupportController>()) {
+      Get.find<SupportController>().startSync();
     }
   }
 
@@ -273,6 +277,9 @@ class AdminController extends GetxController {
       }
       if (Get.isRegistered<CounterAdminsController>()) {
         Get.find<CounterAdminsController>().stopSync();
+      }
+      if (Get.isRegistered<SupportController>()) {
+        Get.find<SupportController>().stopSync();
       }
       await _sessionStorage.clearSession();
       await _authService.signOut();

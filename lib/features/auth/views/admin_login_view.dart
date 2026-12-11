@@ -103,7 +103,7 @@ class _AdminLoginViewState extends State<AdminLoginView> {
                     onSubmitted: (_) => _submit(),
                     style: const TextStyle(fontSize: 13, color: AppColors.text),
                     decoration: _deco(
-                      hint: 'admin@raibus.com',
+                      hint: 'admin@gmail.com',
                       prefix: const Icon(
                         Icons.mail_outline,
                         size: 18,

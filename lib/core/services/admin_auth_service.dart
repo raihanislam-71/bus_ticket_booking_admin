@@ -39,8 +39,22 @@ class AdminAuthService {
 
     final doc = await _adminsRef.doc(uid).get();
     var data = doc.data();
+    if (doc.exists && data?['role'] == 'deleted_counter_admin') {
+      await _auth.signOut();
+      throw const FormatException(
+        'This counter admin account has been deleted.',
+      );
+    }
     if (!doc.exists || data == null) {
       try {
+        final existingMain = await _adminsRef
+            .where('role', isEqualTo: 'main_admin')
+            .limit(1)
+            .get();
+        if (existingMain.docs.isNotEmpty) {
+          await _auth.signOut();
+          throw const FormatException('This account does not have admin access.');
+        }
         final bootstrapData = {
           'uid': uid,
           'email': cleanEmail,
@@ -52,6 +66,8 @@ class AdminAuthService {
         };
         await _adminsRef.doc(uid).set(bootstrapData);
         data = bootstrapData;
+      } on FormatException {
+        rethrow;
       } on FirebaseException {
         await _auth.signOut();
         throw const FormatException('This account does not have admin access.');
@@ -77,11 +93,12 @@ class AdminAuthService {
   Future<AdminSessionData?> restoreSignedInAdmin({
     AdminSessionData? fallback,
   }) async {
-    final user = _auth.currentUser ??
+    final user =
+        _auth.currentUser ??
         await _auth.authStateChanges().first.timeout(
-              const Duration(seconds: 3),
-              onTimeout: () => null,
-            );
+          const Duration(seconds: 3),
+          onTimeout: () => null,
+        );
     if (user == null) return null;
 
     try {
@@ -115,6 +132,7 @@ class AdminAuthService {
     required String counterName,
     required String email,
     required String password,
+    required String phoneNumber,
   }) async {
     final cleanEmail = email.trim().toLowerCase();
     FirebaseApp? secondary;
@@ -124,15 +142,43 @@ class AdminAuthService {
         options: DefaultFirebaseOptions.currentPlatform,
       );
       final secondaryAuth = FirebaseAuth.instanceFor(app: secondary);
-      final cred = await secondaryAuth.createUserWithEmailAndPassword(
-        email: cleanEmail,
-        password: password,
-      );
+      UserCredential cred;
+      try {
+        cred = await secondaryAuth.createUserWithEmailAndPassword(
+          email: cleanEmail,
+          password: password,
+        );
+      } on FirebaseAuthException catch (e) {
+        if (e.code != 'email-already-in-use') {
+          throw FormatException(_mapAuthError(e));
+        }
+        final existing = await _adminsRef
+            .where('email', isEqualTo: cleanEmail)
+            .limit(1)
+            .get();
+        if (existing.docs.isNotEmpty) {
+          throw const FormatException(
+            'A counter admin with this email already exists.',
+          );
+        }
+        try {
+          cred = await secondaryAuth.signInWithEmailAndPassword(
+            email: cleanEmail,
+            password: password,
+          );
+        } on FirebaseAuthException {
+          throw const FormatException(
+            'This email is already registered in Firebase Auth. Use its previous password or a different email.',
+          );
+        }
+      }
       final uid = cred.user!.uid;
       await _adminsRef.doc(uid).set({
         'uid': uid,
         'email': cleanEmail,
         'counterName': counterName.trim(),
+        'phoneNumber': phoneNumber.trim(),
+        'password': password,
         'role': 'sub_admin',
         'isActive': true,
         'createdAt': FieldValue.serverTimestamp(),
@@ -151,15 +197,19 @@ class AdminAuthService {
   Future<void> updateCounterAdmin(
     String uid, {
     String? counterName,
+    String? phoneNumber,
     bool? isActive,
   }) async {
     final payload = <String, dynamic>{
       'updatedAt': FieldValue.serverTimestamp(),
     };
     if (counterName != null) payload['counterName'] = counterName.trim();
+    if (phoneNumber != null) payload['phoneNumber'] = phoneNumber.trim();
     if (isActive != null) payload['isActive'] = isActive;
     await _adminsRef.doc(uid).update(payload);
   }
+
+  Future<void> deleteCounterAdmin(String uid) => _adminsRef.doc(uid).delete();
 
   Future<void> signOut() => _auth.signOut();
 

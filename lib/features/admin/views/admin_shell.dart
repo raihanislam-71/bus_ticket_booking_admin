@@ -15,6 +15,7 @@ import '../../payments/views/payments_view.dart';
 import '../../coupons/views/coupons_view.dart';
 import '../../notices/views/notices_view.dart';
 import '../../reviews/views/reviews_view.dart';
+import '../../support/views/support_view.dart';
 import '../../add_bus/views/add_bus_view.dart';
 import '../../counter_admins/views/counter_admins_view.dart';
 
@@ -46,24 +47,27 @@ class AdminShell extends StatelessWidget {
                       ),
                     ),
                   Expanded(
-                    child: SingleChildScrollView(
-                      padding: EdgeInsets.all(wide ? 26 : 16),
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 150),
-                        switchInCurve: Curves.easeOut,
-                        switchOutCurve: Curves.easeIn,
-                        layoutBuilder: (currentChild, previousChildren) => Stack(
-                          alignment: Alignment.topLeft,
-                          children: [
-                            ...previousChildren,
-                            ?currentChild,
-                          ],
-                        ),
-                        transitionBuilder: (child, animation) =>
-                            FadeTransition(opacity: animation, child: child),
-                        child: KeyedSubtree(
-                          key: ValueKey('${c.page}_${c.editingBus?.id ?? ''}'),
-                          child: _page(c),
+                    child: ScrollConfiguration(
+                      behavior: const _AdminNoScrollbarBehavior(),
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.all(wide ? 26 : 16),
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 150),
+                          switchInCurve: Curves.easeOut,
+                          switchOutCurve: Curves.easeIn,
+                          layoutBuilder: (currentChild, previousChildren) =>
+                              Stack(
+                                alignment: Alignment.topLeft,
+                                children: [...previousChildren, ?currentChild],
+                              ),
+                          transitionBuilder: (child, animation) =>
+                              FadeTransition(opacity: animation, child: child),
+                          child: KeyedSubtree(
+                            key: ValueKey(
+                              '${c.page}_${c.editingBus?.id ?? ''}',
+                            ),
+                            child: _page(c),
+                          ),
                         ),
                       ),
                     ),
@@ -149,10 +153,7 @@ class AdminShell extends StatelessWidget {
         ),
         const Divider(),
         const SizedBox(height: 6),
-        AdminProfileTile(
-          controller: c,
-          onLogout: () => _confirmLogout(c),
-        ),
+        AdminProfileTile(controller: c, onLogout: () => _confirmLogout(c)),
       ],
     ),
   );
@@ -229,9 +230,27 @@ class AdminShell extends StatelessWidget {
     'coupons' => const CouponsView(),
     'notices' => const NoticesView(),
     'reviews' => const ReviewsView(),
-    'counter_admins' => c.isMainAdmin
-        ? const CounterAdminsView()
-        : const AnalyticsView(),
+    'support' => const SupportView(),
+    'counter_admins' =>
+      c.isMainAdmin ? const CounterAdminsView() : const AnalyticsView(),
     _ => const AnalyticsView(),
   };
+}
+
+class _AdminNoScrollbarBehavior extends ScrollBehavior {
+  const _AdminNoScrollbarBehavior();
+
+  @override
+  Widget buildScrollbar(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) => child;
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) => child;
 }

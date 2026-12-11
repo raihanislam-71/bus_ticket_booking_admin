@@ -10,8 +10,10 @@ class AdminConfigFirestoreService {
       _db.collection(FirebaseEndpoints.collectionCoupons);
   CollectionReference<Map<String, dynamic>> get _busesRef =>
       _db.collection(FirebaseEndpoints.collectionBuses);
-  CollectionReference<Map<String, dynamic>> get _settingsRef =>
-      _db.collection(FirebaseEndpoints.collectionSettings);
+  CollectionReference<Map<String, dynamic>> get _paymentMethodsRef =>
+      _db.collection(FirebaseEndpoints.collectionPaymentMethods);
+  CollectionReference<Map<String, dynamic>> get _counterSupportRef =>
+      _db.collection(FirebaseEndpoints.collectionCounterSupport);
 
   Stream<List<Map<String, dynamic>>> watchCoupons() => _couponsRef
       .orderBy('createdAt', descending: true)
@@ -60,30 +62,50 @@ class AdminConfigFirestoreService {
   }
 
   Future<Map<String, dynamic>?> fetchPaymentSettings() async {
-    final doc = await _settingsRef
-        .doc(FirebaseEndpoints.docPaymentMethods)
+    final doc = await _paymentMethodsRef
+        .doc(FirebaseEndpoints.docPaymentConfig)
         .get();
-    return doc.data();
+    if (doc.exists && doc.data() != null) return doc.data();
+
+    final legacyRef = _db.collection('settings').doc('payment_methods');
+    final legacyDoc = await legacyRef.get();
+    final legacyData = legacyDoc.data();
+    if (legacyData != null) {
+      await savePaymentSettings(legacyData);
+      await legacyRef.delete();
+      return legacyData;
+    }
+    return null;
   }
 
-  Future<void> savePaymentSettings(Map<String, dynamic> data) => _settingsRef
-      .doc(FirebaseEndpoints.docPaymentMethods)
-      .set({
+  Future<void> savePaymentSettings(Map<String, dynamic> data) =>
+      _paymentMethodsRef.doc(FirebaseEndpoints.docPaymentConfig).set({
         ...data,
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
 
-  Future<Map<String, dynamic>?> fetchSupportSettings() async {
-    final doc = await _settingsRef.doc(FirebaseEndpoints.docSupport).get();
-    return doc.data();
-  }
+  Stream<List<Map<String, dynamic>>> watchCounterSupportCards() =>
+      _counterSupportRef.snapshots().map(
+        (snap) => snap.docs
+            .map((doc) => {...doc.data(), 'counterId': doc.id})
+            .toList(),
+      );
 
-  Future<void> saveSupportSettings({
-    required String hotline,
+  Future<void> upsertCounterSupportCard({
+    required String counterId,
+    required String counterName,
+    required String phoneNumber,
     required String email,
-  }) => _settingsRef.doc(FirebaseEndpoints.docSupport).set({
-    'hotline': hotline.trim(),
-    'email': email.trim(),
+  }) => _counterSupportRef.doc(counterId).set({
+    'counterId': counterId,
+    'counterName': counterName.trim(),
+    'supportName': '${counterName.trim()} Support',
+    'phoneNumber': phoneNumber.trim(),
+    'email': email.trim().toLowerCase(),
+    'isActive': true,
     'updatedAt': FieldValue.serverTimestamp(),
   }, SetOptions(merge: true));
+
+  Future<void> deleteCounterSupportCard(String counterId) =>
+      _counterSupportRef.doc(counterId).delete();
 }
