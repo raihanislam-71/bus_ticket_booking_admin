@@ -8,8 +8,8 @@ abstract final class FirebaseEndpoints {
   static const String collectionTripSeats = 'trip_seats';
   static const String collectionNotifications = 'notifications';
   static const String collectionCoupons = 'coupons';
-  static const String collectionSettings = 'settings';
+  static const String collectionPaymentMethods = 'payment_methods';
+  static const String collectionCounterSupport = 'counter_support';
 
-  static const String docPaymentMethods = 'payment_methods';
-  static const String docSupport = 'support';
+  static const String docPaymentConfig = 'default';
 }
