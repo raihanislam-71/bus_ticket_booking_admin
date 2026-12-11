@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
+import 'no_scrollbar_behavior.dart';
 
 class ReviewsBusList extends StatelessWidget {
   const ReviewsBusList({
@@ -10,6 +11,7 @@ class ReviewsBusList extends StatelessWidget {
     required this.selectedIndex,
     required this.onSelect,
   });
+
   final List<Map<String, dynamic>> buses;
   final int selectedIndex;
   final ValueChanged<int> onSelect;
@@ -19,50 +21,28 @@ class ReviewsBusList extends StatelessWidget {
     final panelHeight = (MediaQuery.sizeOf(context).height - 180)
         .clamp(320.0, 900.0)
         .toDouble();
-    final reviewCount = buses.fold<int>(
-      0,
-      (count, bus) => count + (bus['reviews'] as List).length,
-    );
     return SizedBox(
       height: panelHeight,
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.outlineVariant),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              child: Row(
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'Fleet Coaches',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.text,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    '${buses.length} Buses · $reviewCount Reviews',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: AppColors.muted,
-                    ),
-                  ),
-                ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 4, 6, 12),
+            child: Text(
+              '${buses.length} Buses',
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: AppColors.text,
               ),
             ),
-            const Divider(height: 1, color: AppColors.outlineVariant),
-            Expanded(
+          ),
+          Expanded(
+            child: ScrollConfiguration(
+              behavior: const NoScrollbarBehavior(),
               child: ListView.builder(
                 primary: false,
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.only(bottom: 12),
                 itemCount: buses.length,
                 itemBuilder: (context, index) => _BusChoice(
                   bus: buses[index],
@@ -71,8 +51,8 @@ class ReviewsBusList extends StatelessWidget {
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -84,6 +64,7 @@ class _BusChoice extends StatelessWidget {
     required this.selected,
     required this.onTap,
   });
+
   final Map<String, dynamic> bus;
   final bool selected;
   final VoidCallback onTap;
@@ -91,67 +72,120 @@ class _BusChoice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reviews = bus['reviews'] as List;
-    final color = selected ? AppColors.amber : AppColors.muted;
+    final route = (bus['route'] as String?) ?? '';
+    final name = (bus['name'] as String?) ?? '';
+    final coachClass = (bus['coachClass'] as String?) ?? '';
+    final schedule = (bus['schedule'] as String?) ?? '';
+    final rating = (bus['rating'] as String?) ?? '0';
+    final accent = selected ? AppColors.amber : AppColors.text;
+
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Material(
-        color: selected ? AppColors.tileHeader : Colors.transparent,
+      padding: const EdgeInsets.all(6),
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(8),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(8),
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: selected
-                    ? AppColors.amber.withValues(alpha: 0.6)
-                    : Colors.transparent,
-              ),
+        hoverColor: AppColors.text.withValues(alpha: 0.04),
+        splashColor: AppColors.amber.withValues(alpha: 0.08),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
+          decoration: BoxDecoration(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: selected
+                  ? AppColors.amber.withValues(alpha: 0.55)
+                  : AppColors.outlineVariant.withValues(alpha: 0.35),
             ),
-            child: Row(
-              children: [
-                Icon(Icons.directions_bus, size: 20, color: color),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        bus['name'] as String,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.text,
-                        ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 3,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: selected ? AppColors.amber : Colors.transparent,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Icon(Icons.directions_bus, size: 22, color: accent),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      route.isNotEmpty ? route : name,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.text,
                       ),
-                      const SizedBox(height: 3),
+                    ),
+                    if (route.isNotEmpty && name.isNotEmpty) ...[
+                      const SizedBox(height: 2),
                       Text(
-                        '${bus['route']} · ${reviews.length} Reviews',
+                        name,
                         style: const TextStyle(
                           fontSize: 12,
                           color: AppColors.muted,
                         ),
                       ),
                     ],
-                  ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 10,
+                      runSpacing: 6,
+                      children: [
+                        if (coachClass.isNotEmpty) _MetaTag(icon: Icons.ac_unit, label: coachClass),
+                        if (schedule.isNotEmpty) _MetaTag(icon: Icons.schedule, label: schedule),
+                        _MetaTag(icon: Icons.chat_bubble_outline, label: '${reviews.length} reviews'),
+                      ],
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                Text(
-                  '${bus['rating']} ★',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: color,
-                  ),
-                ),
-                Icon(Icons.chevron_right, size: 20, color: color),
-              ],
-            ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                rating,
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.amber),
+              ),
+              const SizedBox(width: 4),
+              const Icon(Icons.star, size: 15, color: AppColors.amber),
+              const SizedBox(width: 6),
+              Icon(Icons.chevron_right, size: 18, color: selected ? AppColors.amber : AppColors.muted),
+            ],
           ),
         ),
       ),
     );
   }
+}
+
+class _MetaTag extends StatelessWidget {
+  const _MetaTag({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+    decoration: BoxDecoration(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(5),
+      border: Border.all(
+        color: AppColors.outlineVariant.withValues(alpha: 0.45),
+      ),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 11, color: AppColors.muted),
+        const SizedBox(width: 4),
+        Text(label, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+      ],
+    ),
+  );
 }
