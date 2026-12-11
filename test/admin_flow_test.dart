@@ -86,7 +86,8 @@ void main() {
       ('Bookings', 'Bookings Management'),
       ('Payments', 'Payments & Receiving Control'),
       ('Coupons', 'Coupons & Festival Campaigns'),
-      ('Reviews & Support', 'Reviews by Bus & Support Control'),
+      ('Reviews', 'Reviews by Route'),
+      ('Support', 'Counter Support Directory'),
       ('Counter Admins', 'Main Admin Only'),
     ];
     for (final section in sections) {
@@ -114,52 +115,60 @@ void main() {
     tester.view.resetDevicePixelRatio();
   });
 
-  testWidgets('main admin can add sub admin and sub admin cannot see Counter Admins', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1440, 1000);
-    tester.view.devicePixelRatio = 1;
-    final admin = Get.find<AdminController>()..isLoggedIn = false;
-    await tester.pumpWidget(const RaiBusAdminApp());
-    await tester.pumpAndSettle();
+  testWidgets(
+    'main admin can add sub admin and sub admin cannot see Counter Admins',
+    (tester) async {
+      tester.view.physicalSize = const Size(1440, 1000);
+      tester.view.devicePixelRatio = 1;
+      final admin = Get.find<AdminController>()..isLoggedIn = false;
+      await tester.pumpWidget(const RaiBusAdminApp());
+      await tester.pumpAndSettle();
 
-    expect(find.text('Admin Portal Sign In'), findsOneWidget);
-    await tester.enterText(
-      find.byType(TextField).at(0),
-      'main@test.com',
-    );
-    await tester.enterText(find.byType(TextField).at(1), 'testpass');
-    await tester.tap(find.text('Sign In'));
-    await tester.pumpAndSettle();
+      expect(find.text('Admin Portal Sign In'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).at(0), 'main@test.com');
+      await tester.enterText(find.byType(TextField).at(1), 'testpass');
+      await tester.tap(find.text('Sign In'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Counter Admins'), findsOneWidget);
-    await tester.tap(find.text('Counter Admins'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Add Counter Admin'));
-    await tester.pumpAndSettle();
+      expect(find.text('Counter Admins'), findsOneWidget);
+      await tester.tap(find.text('Counter Admins'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add Counter Admin'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Add New Counter Admin'), findsOneWidget);
-    final dialogFields = find.descendant(
-      of: find.byType(Dialog),
-      matching: find.byType(TextField),
-    );
-    await tester.enterText(dialogFields.at(0), 'Dhaka Counter #03');
-    await tester.enterText(dialogFields.at(1), 'sub3@gmail.com');
-    await tester.enterText(dialogFields.at(2), 'pass333');
-    await tester.tap(find.text('Create & Save Counter Card'));
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pumpAndSettle();
+      expect(find.text('Add New Counter Admin'), findsOneWidget);
+      final dialogFields = find.descendant(
+        of: find.byType(Dialog),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(dialogFields.at(0), 'Dhaka Counter #03');
+      await tester.enterText(dialogFields.at(1), 'sub3@gmail.com');
+      await tester.enterText(dialogFields.at(2), '01700000003');
+      await tester.enterText(dialogFields.at(3), 'pass333');
+      await tester.tap(find.text('Create & Save Counter Card'));
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
 
-    admin.logout();
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).at(0), 'sub3@gmail.com');
-    await tester.enterText(find.byType(TextField).at(1), 'pass333');
-    await tester.tap(find.text('Sign In'));
-    await tester.pumpAndSettle();
+      expect(
+        Get.find<CounterAdminsController>().admins.any(
+          (admin) =>
+              admin.counterName == 'Dhaka Counter #03' &&
+              admin.phoneNumber == '01700000003',
+        ),
+        isTrue,
+      );
 
-    expect(find.text('Operations & Revenue Analytics'), findsOneWidget);
-    expect(find.text('Counter Admins'), findsNothing);
-    tester.view.resetPhysicalSize();
-    tester.view.resetDevicePixelRatio();
-  });
+      admin.logout();
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(0), 'sub3@gmail.com');
+      await tester.enterText(find.byType(TextField).at(1), 'pass333');
+      await tester.tap(find.text('Sign In'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Operations & Revenue Analytics'), findsOneWidget);
+      expect(find.text('Counter Admins'), findsNothing);
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    },
+  );
 }

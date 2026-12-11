@@ -5,6 +5,7 @@ class CounterAdminModel {
     required this.counterName,
     required this.email,
     required this.password,
+    this.phoneNumber = '',
     this.isActive = true,
   });
 
@@ -12,5 +13,6 @@ class CounterAdminModel {
   String counterName;
   String email;
   String password;
+  String phoneNumber;
   bool isActive;
 }

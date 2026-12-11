@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/app_snackbar.dart';
 import '../controllers/counter_admins_controller.dart';
+import '../models/counter_admin_model.dart';
 import 'add_counter_admin_dialog.dart';
 import 'counter_admin_card.dart';
 
@@ -34,12 +36,7 @@ class CounterAdminsView extends StatelessWidget {
                         key: ValueKey(c.admins[i].id),
                         admin: c.admins[i],
                         onToggleActive: () => c.toggleActive(c.admins[i]),
-                        onSave: (name, email, pass) => c.saveCredentials(
-                          c.admins[i],
-                          counterName: name,
-                          email: email,
-                          password: pass,
-                        ),
+                        onDelete: () => _confirmDelete(context, c, c.admins[i]),
                       ),
                       if (i < c.admins.length - 1) const SizedBox(height: 16),
                     ],
@@ -57,12 +54,8 @@ class CounterAdminsView extends StatelessWidget {
                             key: ValueKey(c.admins[i].id),
                             admin: c.admins[i],
                             onToggleActive: () => c.toggleActive(c.admins[i]),
-                            onSave: (name, email, pass) => c.saveCredentials(
-                              c.admins[i],
-                              counterName: name,
-                              email: email,
-                              password: pass,
-                            ),
+                            onDelete: () =>
+                                _confirmDelete(context, c, c.admins[i]),
                           ),
                         ),
                         const SizedBox(width: 16),
@@ -73,13 +66,11 @@ class CounterAdminsView extends StatelessWidget {
                                   admin: c.admins[i + 1],
                                   onToggleActive: () =>
                                       c.toggleActive(c.admins[i + 1]),
-                                  onSave: (name, email, pass) =>
-                                      c.saveCredentials(
-                                        c.admins[i + 1],
-                                        counterName: name,
-                                        email: email,
-                                        password: pass,
-                                      ),
+                                  onDelete: () => _confirmDelete(
+                                    context,
+                                    c,
+                                    c.admins[i + 1],
+                                  ),
                                 )
                               : const SizedBox.shrink(),
                         ),
@@ -94,6 +85,44 @@ class CounterAdminsView extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _confirmDelete(
+    BuildContext context,
+    CounterAdminsController controller,
+    CounterAdminModel admin,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: AppColors.card,
+        title: const Text('Delete Counter Admin'),
+        content: Text(
+          'Delete ${admin.counterName}? This will pause their login access.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.danger,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      try {
+        await controller.deleteCounterAdmin(admin);
+      } catch (error) {
+        AppSnackbar.error('Could not delete counter admin', error.toString());
+      }
+    }
   }
 }
 
