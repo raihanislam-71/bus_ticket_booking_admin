@@ -51,6 +51,7 @@ class AnalyticsController extends GetxController {
     if (averageRating != null) _averageRating = averageRating;
     _buildMetrics();
     update();
+    update(['coach_utilization']);
     if (averageRating == null &&
         !Get.testMode &&
         !_ratingLoading &&
@@ -93,6 +94,7 @@ class AnalyticsController extends GetxController {
     hoveredIndex = null;
     _buildMetrics();
     update();
+    update(['coach_utilization']);
   }
 
   void setHoveredIndex(int? index) {
@@ -121,16 +123,7 @@ class AnalyticsController extends GetxController {
     int prevSeats = 0;
 
     for (final b in activeBookings) {
-      final rawTravel = (b['travelDate'] as String?) ?? '';
-      final travelDt = BusScheduleHelper.parseStorageDate(rawTravel);
-      final ts = b['createdAt'];
-      final createdDt = ts is Timestamp
-          ? ts.toDate()
-          : (ts is DateTime
-                ? ts
-                : (ts is String ? DateTime.tryParse(ts) : null));
-      final refDate =
-          travelDt ?? (createdDt != null ? BusScheduleHelper.dateOnly(createdDt) : null);
+      final refDate = _resolveBookingRefDate(b, today);
 
       if (refDate == null) {
         filtered.add(b);
@@ -166,7 +159,9 @@ class AnalyticsController extends GetxController {
       if (busName.isNotEmpty) bookedByBusName[busName] = (bookedByBusName[busName] ?? 0) + seats;
 
       final method = normalizePaymentMethod(b['paymentMethod'] as String?);
-      methodTotals[method] = (methodTotals[method] ?? 0) + 1;
+      if (method.isNotEmpty) {
+        methodTotals[method] = (methodTotals[method] ?? 0) + 1;
+      }
 
       final route = (b['route'] as String?) ?? 'Other';
       final bucket = routeStats.putIfAbsent(
@@ -209,12 +204,7 @@ class AnalyticsController extends GetxController {
       dailyRev = List<int>.filled(4, 0);
       dailyTix = List<int>.filled(4, 0);
       for (final b in filtered) {
-        final ts = b['createdAt'];
-        final dt = ts is Timestamp
-            ? ts.toDate()
-            : (ts is DateTime
-                  ? ts
-                  : (ts is String ? DateTime.tryParse(ts) : null));
+        final dt = _resolveBookingTimestamp(b);
         final bucket = ((dt?.hour ?? 12) ~/ 6).clamp(0, 3);
         dailyRev[bucket] += (b['totalAmount'] as num?)?.toInt() ?? 0;
         dailyTix[bucket] += _bookingSeatCount(b);
@@ -229,13 +219,7 @@ class AnalyticsController extends GetxController {
         labels.add('${months[start.month - 1]} ${start.day}\n- ${end.day}');
       }
       for (final b in filtered) {
-        final rawTravel = (b['travelDate'] as String?) ?? '';
-        final travelDt = BusScheduleHelper.parseStorageDate(rawTravel);
-        final ts = b['createdAt'];
-        final createdDt = ts is Timestamp
-            ? ts.toDate()
-            : (ts is DateTime ? ts : (ts is String ? DateTime.tryParse(ts) : null));
-        final refDate = travelDt ?? (createdDt != null ? BusScheduleHelper.dateOnly(createdDt) : null);
+        final refDate = _resolveBookingRefDate(b, today);
         if (refDate == null) continue;
         final diff = today.difference(refDate).inDays;
         if (diff >= 0 && diff < 30) {
@@ -254,13 +238,7 @@ class AnalyticsController extends GetxController {
         labels.add('${weekdays[d.weekday - 1]}\n(${months[d.month - 1]} ${d.day})');
       }
       for (final b in filtered) {
-        final rawTravel = (b['travelDate'] as String?) ?? '';
-        final travelDt = BusScheduleHelper.parseStorageDate(rawTravel);
-        final ts = b['createdAt'];
-        final createdDt = ts is Timestamp
-            ? ts.toDate()
-            : (ts is DateTime ? ts : (ts is String ? DateTime.tryParse(ts) : null));
-        final refDate = travelDt ?? (createdDt != null ? BusScheduleHelper.dateOnly(createdDt) : null);
+        final refDate = _resolveBookingRefDate(b, today);
         if (refDate == null) continue;
         final diff = today.difference(refDate).inDays;
         if (diff >= 0 && diff < 7) {
@@ -362,6 +340,32 @@ class AnalyticsController extends GetxController {
       );
       update(['coach_utilization']);
     });
+  }
+
+  DateTime? _resolveBookingTimestamp(Map<String, dynamic> b) {
+    final ts = b['createdAt'] ?? b['bookedAt'] ?? b['updatedAt'];
+    if (ts is Timestamp) return ts.toDate();
+    if (ts is DateTime) return ts;
+    if (ts is int) return DateTime.fromMillisecondsSinceEpoch(ts);
+    if (ts is String) return DateTime.tryParse(ts);
+    return null;
+  }
+
+  /// Uses `travelDate` when it is today or in the past; falls back to booking
+  /// creation date when `travelDate` is in the future so live bookings appear
+  /// immediately on the dashboard instead of waiting until the travel day.
+  DateTime? _resolveBookingRefDate(Map<String, dynamic> b, DateTime today) {
+    final createdDt = _resolveBookingTimestamp(b);
+    final createdDate = createdDt != null
+        ? BusScheduleHelper.dateOnly(createdDt)
+        : null;
+    final rawTravel = (b['travelDate'] as String?) ?? '';
+    final travelDt = BusScheduleHelper.parseStorageDate(rawTravel);
+
+    if (travelDt != null && !travelDt.isAfter(today)) {
+      return travelDt;
+    }
+    return createdDate ?? travelDt;
   }
 
   int _bookingSeatCount(Map<String, dynamic> b) {

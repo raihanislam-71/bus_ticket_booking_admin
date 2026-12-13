@@ -135,15 +135,31 @@ class AdminFirestoreService {
     }, SetOptions(merge: true));
   }
 
-  Stream<List<Map<String, dynamic>>> watchBookings() => _bookingsRef
-      .orderBy('createdAt', descending: true)
-      .snapshots()
-      .map(
-        (snap) => snap.docs.map((doc) {
+  Stream<List<Map<String, dynamic>>> watchBookings() =>
+      _bookingsRef.snapshots().map((snap) {
+        final docs = snap.docs.map((doc) {
           final data = doc.data();
           return {...data, 'docId': doc.id};
-        }).toList(),
-      );
+        }).toList();
+        docs.sort(
+          (a, b) => _bookingSortMillis(b).compareTo(_bookingSortMillis(a)),
+        );
+        return docs;
+      });
+
+  static int _bookingSortMillis(Map<String, dynamic> d) {
+    final ts = d['createdAt'] ?? d['bookedAt'] ?? d['updatedAt'];
+    if (ts is Timestamp) return ts.millisecondsSinceEpoch;
+    if (ts is DateTime) return ts.millisecondsSinceEpoch;
+    if (ts is int) return ts;
+    if (ts is String) {
+      final dt = DateTime.tryParse(ts);
+      if (dt != null) return dt.millisecondsSinceEpoch;
+    }
+    final rawTravel = (d['travelDate'] as String?) ?? '';
+    final travelDt = DateTime.tryParse(rawTravel.trim());
+    return travelDt?.millisecondsSinceEpoch ?? 0;
+  }
 
   Future<void> updateBookingStatus(String bookingId, String status) async {
     await _bookingsRef.doc(bookingId).update({

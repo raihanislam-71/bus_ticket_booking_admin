@@ -48,6 +48,21 @@ class AdminConfigFirestoreService {
         .doc(busId)
         .collection(FirebaseEndpoints.collectionReviews)
         .get();
+    return _mapAndSortReviews(snap);
+  }
+
+  Stream<List<Map<String, dynamic>>> watchBusReviews(String busId) {
+    if (busId.isEmpty) return Stream.value(const []);
+    return _busesRef
+        .doc(busId)
+        .collection(FirebaseEndpoints.collectionReviews)
+        .snapshots()
+        .map(_mapAndSortReviews);
+  }
+
+  List<Map<String, dynamic>> _mapAndSortReviews(
+    QuerySnapshot<Map<String, dynamic>> snap,
+  ) {
     final items = snap.docs
         .map((doc) => {...doc.data(), 'docId': doc.id})
         .toList();

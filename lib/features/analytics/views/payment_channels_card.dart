@@ -1,6 +1,7 @@
 // ignore_for_file: deprecated_member_use
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -16,16 +17,60 @@ class PaymentChannelsCard extends StatefulWidget {
 }
 
 class _PaymentChannelsCardState extends State<PaymentChannelsCard>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 900),
   )..forward();
+  late final AnimationController _morphController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 500),
+  );
+  List<PaymentChannelItem> _prevChannels = const [];
+  List<PaymentChannelItem> _targetChannels = const [];
+  String? _lastRange;
 
   @override
   void dispose() {
     _controller.dispose();
+    _morphController.dispose();
     super.dispose();
+  }
+
+  List<PaymentChannelItem> _lerpChannels(
+    List<PaymentChannelItem> next,
+    String range,
+  ) {
+    if (_lastRange != null && _lastRange != range) {
+      _lastRange = range;
+      _prevChannels = const [];
+      _targetChannels = next;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _controller.forward(from: 0);
+      });
+      return next;
+    }
+    _lastRange = range;
+    if (!listEquals(_targetChannels, next)) {
+      _prevChannels = _targetChannels.isEmpty ? next : _targetChannels;
+      _targetChannels = next;
+      if (_prevChannels != next) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _morphController.forward(from: 0);
+        });
+      }
+    }
+    if (!_morphController.isAnimating && _morphController.value == 0) {
+      return next;
+    }
+    final t = Curves.easeOutCubic.transform(_morphController.value);
+    final prevByName = {for (final ch in _prevChannels) ch.name: ch};
+    return next.map((ch) {
+      final old = prevByName[ch.name];
+      if (old == null) return ch;
+      final pct = (old.percent + (ch.percent - old.percent) * t).round();
+      return PaymentChannelItem(ch.name, pct, ch.color);
+    }).toList();
   }
 
   @override
@@ -71,11 +116,11 @@ class _PaymentChannelsCardState extends State<PaymentChannelsCard>
                 alignment: Alignment.center,
                 children: [
                   AnimatedBuilder(
-                    animation: _controller,
+                    animation: Listenable.merge([_controller, _morphController]),
                     builder: (context, _) => CustomPaint(
                       size: const Size(188, 188),
                       painter: _DonutPainter(
-                        channels: channels,
+                        channels: _lerpChannels(channels, c.selectedRange),
                         progress: Curves.easeOutCubic.transform(
                           _controller.value,
                         ),
@@ -233,5 +278,6 @@ class _DonutPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _DonutPainter old) => old.progress != progress;
+  bool shouldRepaint(covariant _DonutPainter old) =>
+      old.progress != progress || old.channels != channels;
 }

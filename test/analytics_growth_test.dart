@@ -80,4 +80,39 @@ void main() {
     expect(find.text('Last 30 Days'), findsOneWidget);
     expect(find.text('90 Days'), findsNothing);
   });
+
+  test('includes live bookings created today for future travelDate and caps corridors at 10', () {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day, 14);
+    final tomorrow = today.add(const Duration(days: 1));
+    final bookings = <Map<String, dynamic>>[
+      for (int i = 1; i <= 12; i++)
+        {
+          'totalAmount': i * 500,
+          'seats': [1],
+          'status': 'confirmed',
+          'route': 'Route $i',
+          'paymentMethod': i.isEven ? 'bKash' : 'Nagad',
+          'travelDate': BusScheduleHelper.formatStorageDate(tomorrow),
+          'createdAt': today,
+        },
+    ];
+
+    final controller = AnalyticsController();
+    controller.recompute(
+      buses: const [],
+      bookings: bookings,
+      averageRating: 4.0,
+    );
+
+    expect(controller.current.tickets, '12');
+    expect(controller.current.revenue, '৳39000');
+    expect(controller.current.dailyRevenue.last, 39000);
+    expect(controller.paymentChannels.length, 2);
+    expect(controller.corridors.length, 10);
+
+    controller.setRange('1d');
+    expect(controller.current.tickets, '12');
+    expect(controller.current.revenue, '৳39000');
+  });
 }

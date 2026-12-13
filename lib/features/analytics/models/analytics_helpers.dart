@@ -20,6 +20,8 @@ String normalizePaymentMethod(String? raw) {
       return 'Cash';
     case 'cash (counter)':
       return 'Counter';
+    case 'default':
+      return '';
     default:
       return trimmed[0].toUpperCase() + trimmed.substring(1);
   }
@@ -73,7 +75,7 @@ List<CorridorVolumeItem> buildCorridors(
           (b.value['nonAc'] ?? 0);
       return bTotal.compareTo(aTotal);
     });
-  return sorted.take(7).map((e) {
+  return sorted.take(10).map((e) {
     return CorridorVolumeItem(
       code: e.key.trim(),
       ac: e.value['ac'] ?? 0,

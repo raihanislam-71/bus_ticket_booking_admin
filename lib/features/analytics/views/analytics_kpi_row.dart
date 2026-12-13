@@ -209,11 +209,13 @@ class _AnimatedValueTextState extends State<_AnimatedValueText>
     vsync: this,
     duration: const Duration(milliseconds: 850),
   )..forward();
+  String? _prevValue;
 
   @override
   void didUpdateWidget(covariant _AnimatedValueText oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.value != widget.value) {
+      _prevValue = oldWidget.value;
       _controller.forward(from: 0);
     }
   }
@@ -235,22 +237,33 @@ class _AnimatedValueTextState extends State<_AnimatedValueText>
     );
   }
 
+  double _lerp(double a, double b, double t) => a + (b - a) * t;
+
   String _formatValue(double progress) {
     final value = widget.value;
+    final prev = _prevValue;
     if (value.contains('%')) {
-      final number = double.tryParse(value.replaceAll('%', '').trim()) ?? 0;
-      return '${(number * progress).toStringAsFixed(1)}%';
+      final end = double.tryParse(value.replaceAll('%', '').trim()) ?? 0;
+      final start = prev != null && prev.contains('%')
+          ? (double.tryParse(prev.replaceAll('%', '').trim()) ?? 0)
+          : 0.0;
+      return '${_lerp(start, end, progress).toStringAsFixed(1)}%';
     }
     if (value.contains('/')) {
       final parts = value.split('/');
-      final left = int.tryParse(parts.first.trim()) ?? 0;
-      final right = int.tryParse(parts.last.trim()) ?? 0;
-      return '${(left * progress).round()} / ${(right * progress).round()}';
+      final endL = int.tryParse(parts.first.trim()) ?? 0;
+      final endR = int.tryParse(parts.last.trim()) ?? 0;
+      final prevParts = prev != null && prev.contains('/') ? prev.split('/') : null;
+      final startL = prevParts != null ? (int.tryParse(prevParts.first.trim()) ?? 0) : 0;
+      final startR = prevParts != null ? (int.tryParse(prevParts.last.trim()) ?? 0) : 0;
+      return '${_lerp(startL.toDouble(), endL.toDouble(), progress).round()} / ${_lerp(startR.toDouble(), endR.toDouble(), progress).round()}';
     }
     final digits = value.replaceAll(RegExp(r'[^0-9]'), '');
-    final number = int.tryParse(digits) ?? 0;
-    if (number == 0) return value;
-    final current = (number * progress).round();
+    final end = int.tryParse(digits) ?? 0;
+    if (end == 0) return value;
+    final prevDigits = prev?.replaceAll(RegExp(r'[^0-9]'), '') ?? '';
+    final start = int.tryParse(prevDigits) ?? 0;
+    final current = _lerp(start.toDouble(), end.toDouble(), progress).round();
     final formatted = _formatIndian(current);
     return value.contains('\u09F3') ? '\u09F3$formatted' : formatted;
   }

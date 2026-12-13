@@ -6,14 +6,38 @@ import '../../../core/constants/app_colors.dart';
 import '../controllers/analytics_controller.dart';
 import '../models/analytics_data.dart';
 
-class CoachUtilizationCard extends StatelessWidget {
+class CoachUtilizationCard extends StatefulWidget {
   const CoachUtilizationCard({super.key});
+
+  @override
+  State<CoachUtilizationCard> createState() => _CoachUtilizationCardState();
+}
+
+class _CoachUtilizationCardState extends State<CoachUtilizationCard>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..forward();
+  String? _lastRange;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => GetBuilder<AnalyticsController>(
     id: 'coach_utilization',
     autoRemove: false,
     builder: (c) {
+      if (_lastRange != null && _lastRange != c.selectedRange) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _controller.forward(from: 0);
+        });
+      }
+      _lastRange = c.selectedRange;
       final items = c.utilization;
       return Container(
       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
@@ -50,7 +74,10 @@ class CoachUtilizationCard extends StatelessWidget {
               if (items.isEmpty)
                 const Text('No upcoming departures today.', style: TextStyle(fontSize: 12, color: AppColors.muted)),
               for (int i = 0; i < items.length; i++) ...[
-                _UtilizationBar(item: items[i]),
+                _UtilizationBar(
+                  item: items[i],
+                  animation: _controller,
+                ),
                 if (i < items.length - 1) const SizedBox(height: 4),
               ],
             ],
@@ -63,9 +90,10 @@ class CoachUtilizationCard extends StatelessWidget {
 }
 
 class _UtilizationBar extends StatelessWidget {
-  const _UtilizationBar({required this.item});
+  const _UtilizationBar({required this.item, required this.animation});
 
   final CoachUtilizationItem item;
+  final Animation<double> animation;
 
   @override
   Widget build(BuildContext context) {
@@ -111,19 +139,22 @@ class _UtilizationBar extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 alignment: Alignment.centerLeft,
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: item.percent / 100),
-                  duration: const Duration(milliseconds: 850),
-                  curve: Curves.easeOutCubic,
-                  builder: (context, value, child) => FractionallySizedBox(
-                    widthFactor: value,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: item.color,
-                        borderRadius: BorderRadius.circular(999),
+                child: AnimatedBuilder(
+                  animation: animation,
+                  builder: (context, child) {
+                    final progress = Curves.easeOutCubic.transform(
+                      animation.value,
+                    );
+                    return FractionallySizedBox(
+                      widthFactor: (item.percent / 100) * progress,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: item.color,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
                       ),
-                    ),
-                  ),
+                    );
+                  },
                 ),
               ),
             ),

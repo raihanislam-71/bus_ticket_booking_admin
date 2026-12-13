@@ -77,7 +77,11 @@ class CorridorBarsPainter extends CustomPainter {
         canvas,
         item.code,
         Offset(cx, baseY + 14),
-        const TextStyle(fontSize: 11, color: AppColors.muted),
+        TextStyle(
+          fontSize: items.length > 7 ? 10 : 11,
+          color: AppColors.muted,
+        ),
+        maxWidth: slotW - 4,
       );
     }
   }
@@ -130,11 +134,19 @@ class CorridorBarsPainter extends CustomPainter {
     }
   }
 
-  void _paintText(Canvas canvas, String text, Offset center, TextStyle style) {
+  void _paintText(
+    Canvas canvas,
+    String text,
+    Offset center,
+    TextStyle style, {
+    double? maxWidth,
+  }) {
     final tp = TextPainter(
       text: TextSpan(text: text, style: style),
       textDirection: TextDirection.ltr,
-    )..layout();
+      maxLines: 1,
+      ellipsis: maxWidth != null ? '\u2026' : null,
+    )..layout(maxWidth: maxWidth ?? double.infinity);
     tp.paint(
       canvas,
       Offset(center.dx - tp.width / 2, center.dy - tp.height / 2),

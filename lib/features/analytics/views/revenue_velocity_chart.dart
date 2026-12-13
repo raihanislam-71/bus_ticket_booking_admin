@@ -28,6 +28,7 @@ class RevenueVelocityCard extends StatelessWidget {
           const SizedBox(height: 18),
           _InteractiveVelocityChart(
             data: controller.current,
+            selectedRange: controller.selectedRange,
             hoveredIndex: controller.hoveredIndex,
             onHover: controller.setHoveredIndex,
           ),
@@ -74,11 +75,13 @@ class _ChartHeader extends StatelessWidget {
 class _InteractiveVelocityChart extends StatefulWidget {
   const _InteractiveVelocityChart({
     required this.data,
+    required this.selectedRange,
     required this.hoveredIndex,
     required this.onHover,
   });
 
   final AnalyticsDataset data;
+  final String selectedRange;
   final int? hoveredIndex;
   final ValueChanged<int?> onHover;
 
@@ -88,24 +91,58 @@ class _InteractiveVelocityChart extends StatefulWidget {
 }
 
 class _InteractiveVelocityChartState extends State<_InteractiveVelocityChart>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 900),
   )..forward();
+  late final AnimationController _morphController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 500),
+  );
+  late AnalyticsDataset _prevData = widget.data;
 
   @override
   void didUpdateWidget(covariant _InteractiveVelocityChart oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.data != widget.data) {
+    if (oldWidget.selectedRange != widget.selectedRange) {
+      _prevData = widget.data;
       _controller.forward(from: 0);
+    } else if (oldWidget.data != widget.data) {
+      _prevData = oldWidget.data;
+      _morphController.forward(from: 0);
     }
   }
 
   @override
   void dispose() {
     _controller.dispose();
+    _morphController.dispose();
     super.dispose();
+  }
+
+  AnalyticsDataset _interpolatedData() {
+    if (!_morphController.isAnimating && _morphController.value == 0) {
+      return widget.data;
+    }
+    final t = Curves.easeOutCubic.transform(_morphController.value);
+    final prev = _prevData.dailyRevenue;
+    final next = widget.data.dailyRevenue;
+    if (prev.length != next.length) return widget.data;
+    final lerped = [
+      for (int i = 0; i < next.length; i++)
+        (prev[i] + (next[i] - prev[i]) * t).round(),
+    ];
+    return AnalyticsDataset(
+      revenue: widget.data.revenue,
+      tickets: widget.data.tickets,
+      occupancy: widget.data.occupancy,
+      activeCoaches: widget.data.activeCoaches,
+      labels: widget.data.labels,
+      dailyRevenue: lerped,
+      dailyTickets: widget.data.dailyTickets,
+      activeIndex: widget.data.activeIndex,
+    );
   }
 
   static const double _leftPad = 56;
@@ -140,11 +177,11 @@ class _InteractiveVelocityChartState extends State<_InteractiveVelocityChart>
                 clipBehavior: Clip.none,
                 children: [
                   AnimatedBuilder(
-                    animation: _controller,
+                    animation: Listenable.merge([_controller, _morphController]),
                     builder: (context, _) => CustomPaint(
                       size: size,
                       painter: VelocityChartPainter(
-                        data: widget.data,
+                        data: _interpolatedData(),
                         hoveredIndex: widget.hoveredIndex,
                         leftPad: _leftPad,
                         rightPad: _rightPad,
