@@ -1,4 +1,6 @@
 // ignore_for_file: deprecated_member_use
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -22,65 +24,65 @@ class _ReviewsViewState extends State<ReviewsView> {
   final _service = AdminConfigFirestoreService();
   int _selectedBus = 0;
   final Map<String, List<Map<String, String>>> _reviewsCache = {};
-  final Set<String> _loadedBusIds = {};
-  bool _loadingReviews = false;
+  final Map<String, StreamSubscription<List<Map<String, dynamic>>>> _reviewSubs =
+      {};
 
   @override
   void initState() {
     super.initState();
-    _loadAllBusReviews(Get.find<AdminController>().buses);
+    _syncReviewStreams(Get.find<AdminController>().buses);
   }
 
-  Future<void> _loadAllBusReviews(
-    List<BusModel> buses, {
-    bool force = false,
-  }) async {
+  @override
+  void dispose() {
+    for (final sub in _reviewSubs.values) {
+      sub.cancel();
+    }
+    _reviewSubs.clear();
+    super.dispose();
+  }
+
+  void _syncReviewStreams(List<BusModel> buses) {
     if (Get.testMode) return;
-    final targets = buses
-        .where(
-          (b) => b.id.isNotEmpty && (force || !_loadedBusIds.contains(b.id)),
-        )
-        .toList();
-    if (targets.isEmpty) return;
-
-    for (final b in targets) {
-      _loadedBusIds.add(b.id);
+    final activeIds = buses.map((b) => b.id).where((id) => id.isNotEmpty).toSet();
+    final removed = _reviewSubs.keys.where((id) => !activeIds.contains(id)).toList();
+    for (final id in removed) {
+      _reviewSubs.remove(id)?.cancel();
+      _reviewsCache.remove(id);
     }
-    if (mounted) setState(() => _loadingReviews = true);
-
-    await Future.wait(targets.map(_fetchAndCacheBusReviews));
-    if (mounted) setState(() => _loadingReviews = false);
+    for (final busId in activeIds) {
+      if (_reviewSubs.containsKey(busId)) continue;
+      _reviewSubs[busId] = _service.watchBusReviews(busId).listen((raw) {
+        _reviewsCache[busId] = _formatReviews(raw);
+        if (mounted) setState(() {});
+      });
+    }
   }
 
-  Future<void> _fetchAndCacheBusReviews(BusModel bus) async {
-    try {
-      final raw = await _service.fetchBusReviews(bus.id);
-      _reviewsCache[bus.id] = raw.map((r) {
-        final ts = r['createdAt'];
-        final dt = ts is Timestamp ? ts.toDate() : null;
-        final rating = reviewRatingValue(r['rating']).toStringAsFixed(1);
-        final name =
-            (r['passengerName'] as String?) ??
-            (r['userName'] as String?) ??
-            (r['name'] as String?) ??
-            '';
-        final message =
-            (r['comment'] as String?) ??
-            (r['review'] as String?) ??
-            (r['message'] as String?) ??
-            '';
-        return {
-          'name': name,
-          'rating': rating,
-          'message': message,
-          'date': dt == null
-              ? ''
-              : '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}',
-        };
-      }).toList();
-    } catch (_) {
-      _reviewsCache.putIfAbsent(bus.id, () => const []);
-    }
+  List<Map<String, String>> _formatReviews(List<Map<String, dynamic>> raw) {
+    return raw.map((r) {
+      final ts = r['createdAt'];
+      final dt = ts is Timestamp ? ts.toDate() : null;
+      final rating = reviewRatingValue(r['rating']).toStringAsFixed(1);
+      final name =
+          (r['passengerName'] as String?) ??
+          (r['userName'] as String?) ??
+          (r['name'] as String?) ??
+          '';
+      final message =
+          (r['comment'] as String?) ??
+          (r['review'] as String?) ??
+          (r['message'] as String?) ??
+          '';
+      return {
+        'name': name,
+        'rating': rating,
+        'message': message,
+        'date': dt == null
+            ? ''
+            : '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}',
+      };
+    }).toList();
   }
 
   Map<String, dynamic> _toBusCardMap(BusModel b) {
@@ -101,10 +103,10 @@ class _ReviewsViewState extends State<ReviewsView> {
     builder: (c) {
       if (!Get.testMode &&
           c.buses.any(
-            (b) => b.id.isNotEmpty && !_loadedBusIds.contains(b.id),
+            (b) => b.id.isNotEmpty && !_reviewSubs.containsKey(b.id),
           )) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _loadAllBusReviews(c.buses);
+          if (mounted) _syncReviewStreams(c.buses);
         });
       }
       final busMaps = c.buses.map(_toBusCardMap).toList();
@@ -127,16 +129,12 @@ class _ReviewsViewState extends State<ReviewsView> {
         children: [
           const ReviewsHeader(),
           const SizedBox(height: 20),
-          if (_loadingReviews) const LinearProgressIndicator(minHeight: 2),
           LayoutBuilder(
             builder: (context, constraints) {
               final list = ReviewsBusList(
                 buses: busMaps,
                 selectedIndex: safeIdx,
-                onSelect: (index) {
-                  setState(() => _selectedBus = index);
-                  _loadAllBusReviews([c.buses[index]], force: true);
-                },
+                onSelect: (index) => setState(() => _selectedBus = index),
               );
               final panel = ReviewPanel(bus: busMaps[safeIdx]);
               if (constraints.maxWidth < 850) {
