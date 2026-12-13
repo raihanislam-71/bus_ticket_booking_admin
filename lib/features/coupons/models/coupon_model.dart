@@ -14,6 +14,7 @@ class CouponModel {
     this.discountType = 'fixed',
     this.discountValue = 0,
     this.minSpend = 0,
+    this.minSeats = 0,
     this.route = 'All Routes',
     this.coachClass = 'All Coaches',
     this.userRule = 'All Users',
@@ -52,6 +53,7 @@ class CouponModel {
       discountType: discountType,
       discountValue: discountValue,
       minSpend: (data['minSpend'] as num?)?.toInt() ?? 0,
+      minSeats: (data['minSeats'] as num?)?.toInt() ?? 0,
       route: (data['route'] as String?) ?? 'All Routes',
       coachClass: (data['coachClass'] as String?) ?? 'All Coaches',
       userRule: (data['userRule'] as String?) ?? 'All Users',
@@ -73,6 +75,7 @@ class CouponModel {
   final String discountType;
   final int discountValue;
   final int minSpend;
+  final int minSeats;
   final String route;
   final String coachClass;
   final String userRule;
@@ -96,6 +99,7 @@ class CouponModel {
     discountType: discountType,
     discountValue: discountValue,
     minSpend: minSpend,
+    minSeats: minSeats,
     route: route,
     coachClass: coachClass,
     userRule: userRule,

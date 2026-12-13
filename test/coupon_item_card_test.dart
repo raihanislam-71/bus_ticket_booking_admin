@@ -17,10 +17,14 @@ void main() {
       'discountValue': 50,
       'usedCount': 23,
       'totalLimit': 100,
+      'minSpend': 1000,
+      'minSeats': 2,
     });
 
     expect(coupon.usageLabel, '23 / 100 used');
     expect(coupon.usageProgress, closeTo(0.23, 0.001));
+    expect(coupon.minSpend, 1000);
+    expect(coupon.minSeats, 2);
 
     final updated = coupon.withUsedCount(45);
     expect(updated.usageLabel, '45 / 100 used');
@@ -143,6 +147,12 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is TextField && widget.controller?.text == '3',
+      ),
+      findsOneWidget,
+    );
   });
 }
 
@@ -151,11 +161,12 @@ CouponModel _coupon() => CouponModel(
   campaign: 'New User',
   discountLabel: '\u09F350 Flat Discount',
   usageLabel: '3 / 100 used · 97 remaining',
-  conditionsLabel: 'Min Spend \u09F3500 · All Routes',
+  conditionsLabel: 'Min 3 Seats · Min Spend \u09F3500 · All Routes',
   startDateTime: DateTime(2026, 12, 10),
   endDateTime: DateTime(2026, 12, 20),
   discountValue: 50,
   minSpend: 500,
+  minSeats: 3,
   totalLimit: 100,
   usedCount: 3,
 );

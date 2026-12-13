@@ -16,6 +16,7 @@ class CouponBuilderForm extends StatelessWidget {
     required this.code,
     required this.value,
     required this.minSpend,
+    required this.minSeats,
     required this.totalLimit,
     required this.userLimit,
     required this.campaignName,
@@ -40,6 +41,7 @@ class CouponBuilderForm extends StatelessWidget {
   final TextEditingController code;
   final TextEditingController value;
   final TextEditingController minSpend;
+  final TextEditingController minSeats;
   final TextEditingController totalLimit;
   final TextEditingController userLimit;
   final TextEditingController campaignName;
@@ -106,19 +108,26 @@ class CouponBuilderForm extends StatelessWidget {
         const CouponSectionLabel(text: 'Eligibility & Conditions'),
         const SizedBox(height: 10),
         couponPair(
-          couponInput('Min Spend (\u09F3)', minSpend, number: true, hint: '0'),
-          _routeDropdown(),
+          couponInput(
+            'Min Spend (\u09F3)',
+            minSpend,
+            number: true,
+            hint: '0 (Optional)',
+          ),
+          couponInput(
+            'Min Seats',
+            minSeats,
+            number: true,
+            hint: '0 (Optional)',
+          ),
         ),
         const SizedBox(height: 10),
         couponPair(
+          _routeDropdown(),
           couponDropdown('Coach Class', coach, _coachOptions(), onCoachChanged),
-          couponDropdown(
-            'User Rule',
-            userRule,
-            _userRuleOptions(),
-            onUserRuleChanged,
-          ),
         ),
+        const SizedBox(height: 10),
+        couponDropdown('User Rule', userRule, _userRuleOptions(), onUserRuleChanged),
         CouponScheduleFields(
           start: start,
           end: end,

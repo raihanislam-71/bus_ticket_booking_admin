@@ -105,6 +105,7 @@ class CouponsController extends GetxController {
     required String value,
     required String discountType,
     required String minSpend,
+    String minSeats = '0',
     required String route,
     required String coachClass,
     required String startTime,
@@ -128,10 +129,16 @@ class CouponsController extends GetxController {
       Get.snackbar('Invalid schedule', 'End time must be after start time.');
       return false;
     }
-    final min = int.tryParse(minSpend.trim()) ?? 0;
+    final min = (int.tryParse(minSpend.trim()) ?? 0).clamp(0, 9999999);
+    final minSeatCount = (int.tryParse(minSeats.trim()) ?? 0).clamp(0, 999);
     final total = int.tryParse(totalLimit.trim()) ?? 500;
     final perUser = int.tryParse(userLimit.trim()) ?? 1;
     final scope = coachClass == 'All Coaches' ? route : '$route · $coachClass';
+    final minParts = <String>[
+      if (minSeatCount > 0) 'Min $minSeatCount Seats',
+      if (min > 0) 'Min Spend ৳$min',
+    ];
+    final minRule = minParts.isEmpty ? 'No Min Condition' : minParts.join(' · ');
     final editing = editingCoupon;
     final now = DateTime.now();
     final status = now.isBefore(startDateTime)
@@ -149,6 +156,7 @@ class CouponsController extends GetxController {
       'discountType': discountType,
       'discountValue': cleanVal,
       'minSpend': min,
+      'minSeats': minSeatCount,
       'route': route,
       'coachClass': coachClass,
       'userRule': userRule,
@@ -156,7 +164,7 @@ class CouponsController extends GetxController {
       'usedCount': editing?.usedCount ?? 0,
       'userLimit': perUser,
       'conditionsLabel':
-          'Min Spend ৳$min · $scope · $userRule · $perUser per user · $startTime → $endTime',
+          '$minRule · $scope · $userRule · $perUser per user · $startTime → $endTime',
       'status': status,
       'isActive': status == 'Active',
       'isAmberBadge': editing?.isAmberBadge ?? coupons.length.isEven,

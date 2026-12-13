@@ -25,6 +25,7 @@ class _CouponBuilderCardState extends State<CouponBuilderCard> {
   final _code = TextEditingController();
   final _value = TextEditingController();
   final _minSpend = TextEditingController();
+  final _minSeats = TextEditingController();
   final _totalLimit = TextEditingController();
   final _userLimit = TextEditingController();
   final _campaignName = TextEditingController();
@@ -43,6 +44,7 @@ class _CouponBuilderCardState extends State<CouponBuilderCard> {
     _code.text = coupon.code;
     _value.text = coupon.discountValue.toString();
     _minSpend.text = coupon.minSpend.toString();
+    _minSeats.text = coupon.minSeats.toString();
     _totalLimit.text = coupon.totalLimit.toString();
     _userLimit.text = coupon.userLimit.toString();
     _campaignName.text = coupon.campaign;
@@ -60,6 +62,7 @@ class _CouponBuilderCardState extends State<CouponBuilderCard> {
       _code,
       _value,
       _minSpend,
+      _minSeats,
       _totalLimit,
       _userLimit,
       _campaignName,
@@ -77,6 +80,7 @@ class _CouponBuilderCardState extends State<CouponBuilderCard> {
       value: _value.text,
       discountType: widget.editingCoupon?.discountType ?? 'fixed',
       minSpend: _minSpend.text,
+      minSeats: _minSeats.text,
       route: _route,
       coachClass: _coach,
       userRule: _userRule,
@@ -89,6 +93,7 @@ class _CouponBuilderCardState extends State<CouponBuilderCard> {
     );
     if (saved && !isEditing) {
       _code.clear();
+      _minSeats.clear();
       _campaignName.clear();
     }
   }
@@ -99,6 +104,7 @@ class _CouponBuilderCardState extends State<CouponBuilderCard> {
     code: _code,
     value: _value,
     minSpend: _minSpend,
+    minSeats: _minSeats,
     totalLimit: _totalLimit,
     userLimit: _userLimit,
     campaignName: _campaignName,

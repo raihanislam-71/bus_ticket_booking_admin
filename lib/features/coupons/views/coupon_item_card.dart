@@ -69,6 +69,11 @@ class CouponItemCard extends StatelessWidget {
                         child: _tag(coupon.status, statusColor, filled: true),
                       ),
                       _tag(coupon.campaign, AppColors.blueLight, filled: true),
+                      _tag(
+                        '${coupon.userLimit} per user',
+                        AppColors.muted,
+                        filled: true,
+                      ),
                     ],
                   ),
                   const SizedBox(height: 16),
@@ -135,8 +140,8 @@ class CouponItemCard extends StatelessWidget {
                       ),
                       _CouponCondition(label: 'Routes', value: coupon.route),
                       _CouponCondition(
-                        label: 'Limit',
-                        value: '${coupon.userLimit} per user',
+                        label: 'Min Seats',
+                        value: '${coupon.minSeats}',
                       ),
                       _CouponCondition(
                         label: 'Valid',
